@@ -84,6 +84,12 @@ run "github_environment_can_deploy_only_to_staging_node" {
     values          = { arn = "arn:aws:ec2:us-east-1:123456789012:instance/i-0123456789abcdef0" }
   }
 
+  override_resource {
+    target          = aws_ssm_document.deploy[0]
+    override_during = plan
+    values          = { arn = "arn:aws:ssm:us-east-1:123456789012:document/VellumHub-UpdateStagingImages" }
+  }
+
   assert {
     condition = (
       jsondecode(aws_iam_role.github_deploy[0].assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"]
@@ -95,7 +101,7 @@ run "github_environment_can_deploy_only_to_staging_node" {
   assert {
     condition = toset(jsondecode(aws_iam_role_policy.github_deploy[0].policy).Statement[0].Resource) == toset([
       "arn:aws:ec2:us-east-1:123456789012:instance/i-0123456789abcdef0",
-      "arn:aws:ssm:us-east-1::document/AWS-RunShellScript"
+      "arn:aws:ssm:us-east-1:123456789012:document/VellumHub-UpdateStagingImages"
     ])
     error_message = "Restrict SSM Run Command to the staging node and expected document."
   }

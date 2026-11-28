@@ -19,7 +19,7 @@ jobs:
     outputs:
       release_sha: ${{ steps.release.outputs.sha }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Resolve the successful main release for this tag
         id: release
         env:
@@ -28,6 +28,12 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$GITHUB_REF_NAME" =~ ^aws-v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/environments/aws-staging" | jq -e '
+            .deployment_branch_policy.custom_branch_policies == true and
+            any(.protection_rules[]; .type == "required_reviewers" and (.reviewers | length) > 0)
+          ' >/dev/null
+          gh api --paginate "repos/$GITHUB_REPOSITORY/environments/aws-staging/deployment-branch-policies" \
+            | jq -es '[.[].branch_policies[]] | length == 1 and .[0].type == "tag" and .[0].name == "aws-v*"' >/dev/null
           sha="$(git rev-parse HEAD^{commit})"
           run="$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/publish-images.yml/runs" \
             -f branch=main -f event=push -f status=success -f head_sha="$sha" \
@@ -35,7 +41,7 @@ jobs:
           [[ "$run" =~ ^[0-9]+$ ]] || { echo "No successful main release for $sha" >&2; exit 1; }
           gh run download "$run" -n "vellumhub-release-manifest-$sha" -D "$RUNNER_TEMP/release"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: verified-aws-release
           path: ${{ runner.temp }}/release/release-manifest.json
@@ -54,38 +60,27 @@ jobs:
       AWS_REGION: ${{ vars.AWS_REGION }}
       AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
       INSTANCE_ID: ${{ vars.AWS_INSTANCE_ID }}
-      AUTH_HOST: ${{ vars.AUTH_HOST }}
-      API_HOST: ${{ vars.API_HOST }}
-      OAUTH_CALLBACK: ${{ vars.OAUTH_CALLBACK }}
-      OAUTH_CLIENT_ID: ${{ vars.OAUTH_CLIENT_ID }}
       RELEASE_SHA: ${{ needs.render.outputs.release_sha }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: verified-aws-release
           path: ${{ runner.temp }}/release
-      - name: Validate environment and render manifests
+      - name: Validate release and prepare SSM parameters
         shell: bash
         run: |
           set -euo pipefail
-          : "${AWS_REGION:?}" "${INSTANCE_ID:?}" "${AUTH_HOST:?}" "${API_HOST:?}" "${OAUTH_CALLBACK:?}" "${OAUTH_CLIENT_ID:?}"
+          : "${AWS_REGION:?}" "${INSTANCE_ID:?}"
           [[ "$AWS_ACCOUNT_ID" =~ ^[0-9]{12}$ ]]
           [[ "$INSTANCE_ID" =~ ^i-[0-9a-f]{17}$ ]]
-          kubectl version --client
           python3 deploy/kubernetes/scripts/render-aws-staging.py \
-            --auth-host "$AUTH_HOST" --api-host "$API_HOST" --callback "$OAUTH_CALLBACK" \
-            --client-id "$OAUTH_CLIENT_ID" --release-sha "$RELEASE_SHA" \
-            --release-manifest "$RUNNER_TEMP/release/release-manifest.json" >"$RUNNER_TEMP/aws-staging.yaml"
-      - uses: aws-actions/configure-aws-credentials@v4
+            --ssm-parameters --release-sha "$RELEASE_SHA" \
+            --release-manifest "$RUNNER_TEMP/release/release-manifest.json" >"$RUNNER_TEMP/ssm-parameters.json"
+      - uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
           allowed-account-ids: ${{ vars.AWS_ACCOUNT_ID }}
-      - name: Check node and deploy through SSM
-        shell: bash
-        run: |
-          set -euo pipefail
-          bash deploy/terraform/aws-k3s/verify-node.sh "$AWS_REGION" "$INSTANCE_ID"
-          bash deploy/terraform/aws-k3s/deploy-release.sh \
-            "$AWS_REGION" "$INSTANCE_ID" "$RUNNER_TEMP/aws-staging.yaml" "$AUTH_HOST" "$API_HOST"
+      - name: Promote images through the restricted SSM document
+        run: bash deploy/terraform/aws-k3s/deploy-release.sh "$AWS_REGION" "$INSTANCE_ID" "$RUNNER_TEMP/ssm-parameters.json"

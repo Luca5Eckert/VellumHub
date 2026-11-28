@@ -5,3 +5,5 @@
 *.tfvars.json
 *.tfplan
 crash*.log
+
+/backend.tf

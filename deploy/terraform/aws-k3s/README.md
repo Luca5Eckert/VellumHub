@@ -67,7 +67,7 @@ The AWS OAuth client ID defaults to `vellumhub-aws-staging`. Keep it stable for 
 
 ## Deploy a validated release by tag
 
-After the infrastructure is ready, enable `github_oidc_enabled` in the reviewed Terraform plan. This requires the account's GitHub Actions OIDC provider for `token.actions.githubusercontent.com` with audience `sts.amazonaws.com`. Terraform creates a role trusted only by this repository's `aws-staging` GitHub Environment and scopes SSM command execution to the staging instance. Set required reviewers on that environment and restrict deployment to protected `aws-v*` tags. Use a repository ruleset to restrict who can create or change those tags. The workflow sends shell commands as root on the EC2 node, so control of those tags and the environment is part of the access boundary.
+After the infrastructure is ready, enable `github_oidc_enabled` in the reviewed Terraform plan. This requires the account's GitHub Actions OIDC provider for `token.actions.githubusercontent.com` with audience `sts.amazonaws.com`. Terraform creates a role trusted only by this repository's `aws-staging` GitHub Environment and scopes SSM command execution to the staging instance. Set required reviewers on that environment and restrict deployment to protected `aws-v*` tags. Use a repository ruleset to restrict who can create or change those tags. The workflow checks that the Environment has reviewers and an exclusive `aws-v*` tag policy before requesting AWS credentials. The role can invoke only `VellumHub-UpdateStagingImages` on the staging node. The account-owned document accepts six validated digests through environment variables on the node. It runs a fixed rollout command and the role cannot edit it. Use an SSM Agent version that supports `ENV_VAR` parameter interpolation (3.3.2746.0 or later). The tag ruleset is an account-owner configuration step.
 
 Configure these **GitHub Environment variables** using approved values:
 
@@ -77,12 +77,13 @@ Configure these **GitHub Environment variables** using approved values:
 | `AWS_REGION` | The Terraform region |
 | `AWS_INSTANCE_ID` | Terraform `instance_id` output |
 | `AWS_DEPLOY_ROLE_ARN` | Terraform `github_deploy_role_arn` output |
-| `AUTH_HOST` and `API_HOST` | DNS names covered by the runtime TLS certificate |
-| `OAUTH_CALLBACK` | Exact HTTPS callback registered for the frontend |
-| `OAUTH_CLIENT_ID` | Stable staging client ID, for example `vellumhub-aws-staging` |
 
-The Kubernetes namespace, four credentials/configuration objects described above and a trusted certificate for both hosts must exist before the first tag. The workflow consumes those objects on the node. GitHub receives no database credentials, TLS private key, signing key or kubeconfig. DNS must still point to the Elastic IP for traffic from outside the node.
+An operator first applies the reviewed staging overlay with the real DNS names, certificate, OAuth settings and credentials. The namespace and all six application Deployments must already exist. The tag workflow promotes images only. DNS, TLS, database settings and manifests remain under the operator's configuration change process.
 
-Once the workflow is on `main` and **Publish validated images** has succeeded for the chosen commit, push a protected tag such as `aws-v0.1.0` pointing to that exact commit. The workflow requires the complete six-image release manifest from that successful run, renders those digests, checks the node via SSM and performs a server-side dry run before applying. It waits for all workloads and checks TLS, OIDC discovery and the Gateway's unauthenticated response through the target Traefik. The check runs on the node, so the operator-only Security Group can stay restricted. Test public DNS and PKCE from an authorized client after the first deployment.
+Once the workflow is on `main` and **Publish validated images** has succeeded for the chosen commit, push a protected tag such as `aws-v0.1.0` pointing to that exact commit. The workflow verifies the complete manifest, checks node readiness and validates all six image updates with server-side dry runs. It applies the digest updates and waits for each Deployment rollout. From an authorized client, verify public HTTPS, PKCE and the Kafka projection before treating the release as ready.
 
 A failed rollout is reported with its SSM command ID. Review the command output in AWS and choose a known-good validated release before retrying. Check Flyway compatibility and backup recovery before rolling applications back across schema changes.
+
+## Move state to a shared S3 backend
+
+Before running Terraform from multiple machines, provision a separate private S3 bucket with versioning, public access blocked and access restricted to the infrastructure operators. Use `backend.tf.example` as the local `backend.tf` and select an environment-specific state key. Back up existing local state and run `terraform init -migrate-state` with the bucket, key and region supplied using `-backend-config`. Confirm the migrated state and locking before making changes. The bucket is bootstrapped separately from the stack whose state it stores.

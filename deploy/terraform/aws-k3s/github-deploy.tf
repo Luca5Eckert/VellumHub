@@ -43,11 +43,11 @@ resource "aws_iam_role_policy" "github_deploy" {
       Action = "ssm:SendCommand"
       Resource = [
         aws_instance.node.arn,
-        "arn:${data.aws_partition.current[0].partition}:ssm:${var.aws_region}::document/AWS-RunShellScript"
+        aws_ssm_document.deploy[0].arn
       ]
       }, {
       Effect   = "Allow"
-      Action   = ["ssm:DescribeInstanceInformation", "ssm:ListCommandInvocations"]
+      Action   = "ssm:ListCommandInvocations"
       Resource = "*"
       Condition = {
         StringEquals = { "aws:RequestedRegion" = var.aws_region }

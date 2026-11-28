@@ -121,18 +121,31 @@ def release_images(manifest, expected_sha):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--auth-host", type=domain, required=True)
-    parser.add_argument("--api-host", type=domain, required=True)
-    parser.add_argument("--callback", type=callback_url, required=True)
+    parser.add_argument("--auth-host", type=domain)
+    parser.add_argument("--api-host", type=domain)
+    parser.add_argument("--callback", type=callback_url)
     parser.add_argument("--client-id", default="vellumhub-aws-staging",
                         help="stable OAuth client ID; use a new ID for a callback migration")
     parser.add_argument("--release-manifest", type=Path)
     parser.add_argument("--release-sha")
+    parser.add_argument("--ssm-parameters", action="store_true")
     args = parser.parse_args()
     if bool(args.release_manifest) != bool(args.release_sha):
         parser.error("--release-manifest and --release-sha are required together")
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,62}", args.client_id):
         parser.error("supply a lowercase OAuth client ID")
+    if args.ssm_parameters:
+        if not args.release_manifest:
+            parser.error("SSM parameters require a validated release manifest")
+        try:
+            images = release_images(json.loads(args.release_manifest.read_text()), args.release_sha)
+        except (OSError, ValueError, TypeError, AttributeError) as error:
+            parser.error(str(error))
+        print(json.dumps({f"{service}Digest": [image["digest"]]
+                          for service, image in zip(APP_SERVICES, images, strict=True)}))
+        return
+    if not all((args.auth_host, args.api_host, args.callback)):
+        parser.error("rendering requires --auth-host, --api-host, and --callback")
     app_origin = f"https://{urlsplit(args.callback).netloc}"
     if len({args.auth_host, args.api_host, urlsplit(args.callback).netloc}) != 3:
         parser.error("Auth, API, and the callback must use distinct hosts")

@@ -27,5 +27,5 @@ jobs:
       - run: terraform init -backend=false -input=false -lockfile=readonly
       - run: terraform validate
       - run: terraform test
-      - run: bash -n bootstrap-k3s.sh && bash -n verify-node.sh && bash -n deploy-release.sh
+      - run: bash -n bootstrap-k3s.sh && bash -n verify-node.sh && bash -n deploy-release.sh && sh -n update-images-on-node.sh
       - run: PYTHONDONTWRITEBYTECODE=1 python3 ../../kubernetes/scripts/test-aws-release-render.py
