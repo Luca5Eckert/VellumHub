@@ -60,3 +60,43 @@ run "reject_invalid_ami" {
   }
   expect_failures = [var.ami_id]
 }
+
+run "github_environment_can_deploy_only_to_staging_node" {
+  command = plan
+
+  variables {
+    github_oidc_enabled = true
+  }
+
+  override_data {
+    target = data.aws_caller_identity.current
+    values = { account_id = "123456789012" }
+  }
+
+  override_data {
+    target = data.aws_partition.current
+    values = { partition = "aws" }
+  }
+
+  override_resource {
+    target          = aws_instance.node
+    override_during = plan
+    values          = { arn = "arn:aws:ec2:us-east-1:123456789012:instance/i-0123456789abcdef0" }
+  }
+
+  assert {
+    condition = (
+      jsondecode(aws_iam_role.github_deploy[0].assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"]
+      == "repo:Luca5Eckert/VellumHub:environment:aws-staging"
+    )
+    error_message = "Trust only the staging GitHub Environment."
+  }
+
+  assert {
+    condition = toset(jsondecode(aws_iam_role_policy.github_deploy[0].policy).Statement[0].Resource) == toset([
+      "arn:aws:ec2:us-east-1:123456789012:instance/i-0123456789abcdef0",
+      "arn:aws:ssm:us-east-1::document/AWS-RunShellScript"
+    ])
+    error_message = "Restrict SSM Run Command to the staging node and expected document."
+  }
+}

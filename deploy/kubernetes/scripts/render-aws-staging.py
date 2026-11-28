@@ -97,6 +97,28 @@ def network_policies():
             }]})
 
 
+def release_images(manifest, expected_sha):
+    if not re.fullmatch(r"[0-9a-f]{40}", expected_sha):
+        raise ValueError("expected a full release commit SHA")
+    if (manifest.get("schema_version"), manifest.get("source_sha"), manifest.get("status")) != (
+        1, expected_sha, "COMPLETE"
+    ):
+        raise ValueError("release manifest is incomplete or belongs to another commit")
+    services = manifest.get("services", {})
+    if set(services) != set(APP_SERVICES):
+        raise ValueError("release manifest must contain exactly the six application services")
+    images = []
+    for service in APP_SERVICES:
+        image = f"ghcr.io/luca5eckert/vellumhub-{service}"
+        entry = services[service]
+        digest = entry.get("registry_manifest_digest", "")
+        if (not re.fullmatch(r"sha256:[0-9a-f]{64}", digest)
+                or entry.get("image") != image or entry.get("reference") != f"{image}@{digest}"):
+            raise ValueError(f"invalid release image for {service}")
+        images.append({"name": image, "digest": digest})
+    return images
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--auth-host", type=domain, required=True)
@@ -104,7 +126,11 @@ def main():
     parser.add_argument("--callback", type=callback_url, required=True)
     parser.add_argument("--client-id", default="vellumhub-aws-staging",
                         help="stable OAuth client ID; use a new ID for a callback migration")
+    parser.add_argument("--release-manifest", type=Path)
+    parser.add_argument("--release-sha")
     args = parser.parse_args()
+    if bool(args.release_manifest) != bool(args.release_sha):
+        parser.error("--release-manifest and --release-sha are required together")
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,62}", args.client_id):
         parser.error("supply a lowercase OAuth client ID")
     app_origin = f"https://{urlsplit(args.callback).netloc}"
@@ -118,6 +144,19 @@ def main():
         for name in ("local", "staging"):
             shutil.copytree(source / "overlays" / name, root / "overlays" / name)
         staging = root / "overlays/staging"
+        if args.release_manifest:
+            try:
+                images = release_images(json.loads(args.release_manifest.read_text()), args.release_sha)
+            except (OSError, ValueError, TypeError, AttributeError) as error:
+                parser.error(str(error))
+            (staging / "kustomization.yaml").write_text(json.dumps({
+                "apiVersion": "kustomize.config.k8s.io/v1beta1",
+                "kind": "Kustomization",
+                "namespace": "vellumhub",
+                "resources": ["../local", "auth-ingress.yaml"],
+                "patches": [{"path": name} for name in ("settings.yaml", "gateway-ingress.yaml")],
+                "images": images,
+            }))
         substitutions = {
             "settings.yaml": {
                 "vellumhub-spa-poc": args.client_id,

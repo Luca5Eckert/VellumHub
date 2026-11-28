@@ -1,0 +1,91 @@
+name: Deploy tagged release to AWS staging
+
+on:
+  push:
+    tags:
+      - 'aws-v*'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: vellumhub-aws-staging
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    outputs:
+      release_sha: ${{ steps.release.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve the successful main release for this tag
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^aws-v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          sha="$(git rev-parse HEAD^{commit})"
+          run="$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/publish-images.yml/runs" \
+            -f branch=main -f event=push -f status=success -f head_sha="$sha" \
+            --jq '.workflow_runs[0].id // empty')"
+          [[ "$run" =~ ^[0-9]+$ ]] || { echo "No successful main release for $sha" >&2; exit 1; }
+          gh run download "$run" -n "vellumhub-release-manifest-$sha" -D "$RUNNER_TEMP/release"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-aws-release
+          path: ${{ runner.temp }}/release/release-manifest.json
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy:
+    needs: render
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: aws-staging
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+      INSTANCE_ID: ${{ vars.AWS_INSTANCE_ID }}
+      AUTH_HOST: ${{ vars.AUTH_HOST }}
+      API_HOST: ${{ vars.API_HOST }}
+      OAUTH_CALLBACK: ${{ vars.OAUTH_CALLBACK }}
+      OAUTH_CLIENT_ID: ${{ vars.OAUTH_CLIENT_ID }}
+      RELEASE_SHA: ${{ needs.render.outputs.release_sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-aws-release
+          path: ${{ runner.temp }}/release
+      - name: Validate environment and render manifests
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${AWS_REGION:?}" "${INSTANCE_ID:?}" "${AUTH_HOST:?}" "${API_HOST:?}" "${OAUTH_CALLBACK:?}" "${OAUTH_CLIENT_ID:?}"
+          [[ "$AWS_ACCOUNT_ID" =~ ^[0-9]{12}$ ]]
+          [[ "$INSTANCE_ID" =~ ^i-[0-9a-f]{17}$ ]]
+          kubectl version --client
+          python3 deploy/kubernetes/scripts/render-aws-staging.py \
+            --auth-host "$AUTH_HOST" --api-host "$API_HOST" --callback "$OAUTH_CALLBACK" \
+            --client-id "$OAUTH_CLIENT_ID" --release-sha "$RELEASE_SHA" \
+            --release-manifest "$RUNNER_TEMP/release/release-manifest.json" >"$RUNNER_TEMP/aws-staging.yaml"
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          allowed-account-ids: ${{ vars.AWS_ACCOUNT_ID }}
+      - name: Check node and deploy through SSM
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash deploy/terraform/aws-k3s/verify-node.sh "$AWS_REGION" "$INSTANCE_ID"
+          bash deploy/terraform/aws-k3s/deploy-release.sh \
+            "$AWS_REGION" "$INSTANCE_ID" "$RUNNER_TEMP/aws-staging.yaml" "$AUTH_HOST" "$API_HOST"

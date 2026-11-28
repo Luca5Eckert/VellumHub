@@ -64,3 +64,25 @@ Create DNS records for the Auth and API hosts pointing to the environment's Elas
 The render reuses the single-node staging stack and the existing image digests. Its eight stateful dependencies are local to the EC2 instance. This render adds default-deny policies and explicit paths for Traefik, DNS, JWKS and the internal application dependencies. It assumes the default K3s labels for CoreDNS and Traefik and uses the local plaintext Kafka broker. Validate the policies on the destination CNI before exposing traffic.
 
 The AWS OAuth client ID defaults to `vellumhub-aws-staging`. Keep it stable for the same callback. To change an already registered callback, render with a new `--client-id`, coordinate the Auth and frontend cutover, and validate PKCE and logout. Keep the previous manifests and client settings for rollback. Retire the old registration through the authorized Auth maintenance process after confirming the new client, without deleting existing token/session rows as part of deployment.
+
+## Deploy a validated release by tag
+
+After the infrastructure is ready, enable `github_oidc_enabled` in the reviewed Terraform plan. This requires the account's GitHub Actions OIDC provider for `token.actions.githubusercontent.com` with audience `sts.amazonaws.com`. Terraform creates a role trusted only by this repository's `aws-staging` GitHub Environment and scopes SSM command execution to the staging instance. Set required reviewers on that environment and restrict deployment to protected `aws-v*` tags. Use a repository ruleset to restrict who can create or change those tags. The workflow sends shell commands as root on the EC2 node, so control of those tags and the environment is part of the access boundary.
+
+Configure these **GitHub Environment variables** using approved values:
+
+| Variable | Value |
+| --- | --- |
+| `AWS_ACCOUNT_ID` | 12-digit target account |
+| `AWS_REGION` | The Terraform region |
+| `AWS_INSTANCE_ID` | Terraform `instance_id` output |
+| `AWS_DEPLOY_ROLE_ARN` | Terraform `github_deploy_role_arn` output |
+| `AUTH_HOST` and `API_HOST` | DNS names covered by the runtime TLS certificate |
+| `OAUTH_CALLBACK` | Exact HTTPS callback registered for the frontend |
+| `OAUTH_CLIENT_ID` | Stable staging client ID, for example `vellumhub-aws-staging` |
+
+The Kubernetes namespace, four credentials/configuration objects described above and a trusted certificate for both hosts must exist before the first tag. The workflow consumes those objects on the node. GitHub receives no database credentials, TLS private key, signing key or kubeconfig. DNS must still point to the Elastic IP for traffic from outside the node.
+
+Once the workflow is on `main` and **Publish validated images** has succeeded for the chosen commit, push a protected tag such as `aws-v0.1.0` pointing to that exact commit. The workflow requires the complete six-image release manifest from that successful run, renders those digests, checks the node via SSM and performs a server-side dry run before applying. It waits for all workloads and checks TLS, OIDC discovery and the Gateway's unauthenticated response through the target Traefik. The check runs on the node, so the operator-only Security Group can stay restricted. Test public DNS and PKCE from an authorized client after the first deployment.
+
+A failed rollout is reported with its SSM command ID. Review the command output in AWS and choose a known-good validated release before retrying. Check Flyway compatibility and backup recovery before rolling applications back across schema changes.
