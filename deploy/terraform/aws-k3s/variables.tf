@@ -1,6 +1,7 @@
 variable "aws_region" {
   type        = string
   description = "AWS region for the rehearsal."
+  default     = "us-east-1"
 }
 
 variable "ami_id" {
@@ -14,13 +15,14 @@ variable "ami_id" {
 
 variable "instance_type" {
   type        = string
-  description = "Explicit amd64 EC2 instance type selected after reviewing its cost and capacity."
+  description = "amd64 EC2 instance type for the rehearsal. Review price and capacity before applying."
+  default     = "m7i.xlarge"
 }
 
 variable "root_volume_gib" {
   type        = number
   description = "Size in GiB for the Ubuntu system disk."
-  default     = 80
+  default     = 40
   validation {
     condition     = var.root_volume_gib >= 40 && floor(var.root_volume_gib) == var.root_volume_gib
     error_message = "Use an integer volume size of at least 40 GiB."

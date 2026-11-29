@@ -14,14 +14,22 @@ mock_provider "aws" {
 }
 
 variables {
-  aws_region       = "us-east-1"
   ami_id           = "ami-0123456789abcdef0"
-  instance_type    = "m7i.xlarge"
   web_ingress_cidr = "203.0.113.0/24"
 }
 
 run "staging_plan" {
   command = plan
+
+  assert {
+    condition = (
+      var.aws_region == "us-east-1" &&
+      aws_instance.node.instance_type == "m7i.xlarge" &&
+      aws_instance.node.root_block_device[0].volume_size == 40 &&
+      aws_ebs_volume.k3s_data.size == 80
+    )
+    error_message = "Use the reviewed region, EC2 size and volume defaults."
+  }
 
   assert {
     condition = alltrue([

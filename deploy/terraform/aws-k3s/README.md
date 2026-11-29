@@ -4,15 +4,23 @@ This configuration plans one amd64 EC2 instance in a dedicated VPC, with a publi
 
 ## Review a plan
 
-Use Terraform 1.11 or compatible, an AWS CLI authenticated to the intended account, and a reviewed Canonical Ubuntu 24.04 amd64 AMI for the chosen region. Select an instance type after reviewing its price and the capacity required by Kubernetes, the application workloads and any node-local dependencies. EC2, EBS, public IPv4, snapshots and outbound traffic can incur charges. Use a restricted operator CIDR for the first rehearsal.
+Use Terraform 1.11 or compatible and authenticate the AWS CLI to the intended account. The rehearsal defaults are `us-east-1`, an amd64 `m7i.xlarge` (4 vCPUs and 16 GiB RAM), a 40 GiB gp3 system disk and a separate 80 GiB gp3 data volume. Check current pricing and capacity before applying. EC2, EBS, public IPv4, snapshots and outbound traffic can incur charges. For the first rehearsal, use your public IPv4 address as a `/32` CIDR.
 
-Create a local `staging.tfvars` file and fill in the actual values.
+Resolve the current Canonical Ubuntu 24.04 amd64 gp3 image in the target region. Confirm the active account before the lookup. The lookup is read-only.
+
+```bash
+aws sts get-caller-identity
+aws ec2 describe-images --region us-east-1 --owners 099720109477 \
+  --filters 'Name=name,Values=ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-server-*' \
+            'Name=architecture,Values=x86_64' 'Name=state,Values=available' \
+  --query 'sort_by(Images, &CreationDate)[-1].[ImageId,Name,CreationDate]' --output table
+```
+
+Record the reviewed image ID and source CIDR in a local `staging.tfvars` file. The explicit image ID keeps later plans from replacing the node merely because a new Ubuntu image was published.
 
 ```hcl
-aws_region       = "<region>"
-ami_id           = "<Ubuntu AMI for that region>"
-instance_type    = "<approved amd64 instance type>"
-web_ingress_cidr = "<operator public IPv4 CIDR>"
+ami_id           = "<reviewed AMI ID>"
+web_ingress_cidr = "<operator public IPv4 address>/32"
 ```
 
 ```bash
@@ -55,7 +63,7 @@ From the repository root, substitute the real DNS hosts and the frontend's regis
 
 ```bash
 python3 deploy/kubernetes/scripts/render-aws-staging.py \
-  --auth-host auth.your-domain.com --api-host api.your-domain.com \
+  --auth-host auth-staging.your-domain.com --api-host api-staging.your-domain.com \
   --callback https://web.your-domain.com/oauth/callback > aws-staging.yaml
 ```
 
