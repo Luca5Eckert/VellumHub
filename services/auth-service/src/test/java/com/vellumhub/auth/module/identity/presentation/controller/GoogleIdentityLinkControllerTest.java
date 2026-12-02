@@ -1,5 +1,7 @@
 package com.vellumhub.auth.module.identity.presentation.controller;
 
+import com.vellumhub.auth.module.identity.application.use_case.LinkGoogleIdentityUseCase;
+import com.vellumhub.auth.module.identity.application.use_case.LinkGoogleIdentityUseCase.LinkForbiddenException;
 import com.vellumhub.auth.module.identity.domain.model.IdentityRole;
 import com.vellumhub.auth.module.identity.domain.port.GoogleLinkChallengeRepository;
 import com.vellumhub.auth.module.identity.domain.port.IdentityRepository;
@@ -24,7 +26,8 @@ class GoogleIdentityLinkControllerTest {
     private final GoogleLinkChallengeRepository challenges = mock(GoogleLinkChallengeRepository.class);
     private final UUID id = UUID.fromString("019a0000-1111-7000-8000-000000000001");
     private final GoogleIdentityLinkController controller =
-            new GoogleIdentityLinkController(identities, decoder, passwords, "google-client", challenges);
+            new GoogleIdentityLinkController(
+                    new LinkGoogleIdentityUseCase(identities, decoder, passwords, "google-client", challenges));
 
     private UsernamePasswordAuthenticationToken authentication() {
         return new UsernamePasswordAuthenticationToken(id.toString(), null,
@@ -61,7 +64,7 @@ class GoogleIdentityLinkControllerTest {
         assertThatThrownBy(() -> controller.link(
                 new GoogleIdentityLinkController.GoogleIdTokenProof("signed-google-token"),
                 authentication(), request))
-                .isInstanceOf(GoogleIdentityLinkController.LinkForbiddenException.class);
+                .isInstanceOf(LinkForbiddenException.class);
     }
 
     @Test
@@ -79,7 +82,27 @@ class GoogleIdentityLinkControllerTest {
         assertThatThrownBy(() -> controller.link(
                 new GoogleIdentityLinkController.GoogleIdTokenProof("bad-google-token"),
                 authentication(), request))
-                .isInstanceOf(GoogleIdentityLinkController.LinkForbiddenException.class);
+                .isInstanceOf(LinkForbiddenException.class);
+        verify(identities, never()).linkVerifiedGoogle(any(), anyString(), anyString());
+    }
+
+    @Test
+    void rejectsTokenWithoutIssuerWithoutWritingBinding() {
+        var request = challengedRequest();
+        Jwt jwt = Jwt.withTokenValue("google-token-without-issuer")
+                .header("alg", "RS256")
+                .claim("sub", "google-subject-1")
+                .claim("aud", List.of("google-client"))
+                .claim("email_verified", true)
+                .claim("nonce", "test-nonce")
+                .build();
+        when(decoder.decode("google-token-without-issuer")).thenReturn(jwt);
+
+        assertThatThrownBy(() -> controller.link(
+                new GoogleIdentityLinkController.GoogleIdTokenProof("google-token-without-issuer"),
+                authentication(), request))
+                .isInstanceOf(LinkForbiddenException.class);
+        verify(challenges).consume(request.getSession().getId(), id);
         verify(identities, never()).linkVerifiedGoogle(any(), anyString(), anyString());
     }
 
@@ -90,7 +113,7 @@ class GoogleIdentityLinkControllerTest {
         var request = new MockHttpServletRequest();
         assertThatThrownBy(() -> controller.challenge(
                 new GoogleIdentityLinkController.PasswordProof("wrong"), authentication(), request))
-                .isInstanceOf(GoogleIdentityLinkController.LinkForbiddenException.class);
+                .isInstanceOf(LinkForbiddenException.class);
         assertThat(request.getSession(false)).isNull();
     }
 }
