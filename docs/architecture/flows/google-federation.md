@@ -60,8 +60,8 @@ sequenceDiagram
 
 | Control | Implementation |
 | --- | --- |
-| Federated login and canonical principal | [GoogleFederationConfig](../../../services/auth-service/src/main/java/com/vellumhub/auth/config/GoogleFederationConfig.java) · [FederatedIdentityService](../../../services/auth-service/src/main/java/com/vellumhub/auth/identity/FederatedIdentityService.java) |
-| Link challenge and proof | [GoogleIdentityLinkController](../../../services/auth-service/src/main/java/com/vellumhub/auth/identity/GoogleIdentityLinkController.java) · [GoogleLinkChallengeRepository](../../../services/auth-service/src/main/java/com/vellumhub/auth/identity/GoogleLinkChallengeRepository.java) |
+| Federated login and canonical principal | [GoogleFederationConfig](../../../services/auth-service/src/main/java/com/vellumhub/auth/config/GoogleFederationConfig.java) · [FederatedIdentityService](../../../services/auth-service/src/main/java/com/vellumhub/auth/module/identity/application/use_case/FederatedIdentityService.java) |
+| Link challenge and proof | [GoogleIdentityLinkController](../../../services/auth-service/src/main/java/com/vellumhub/auth/module/identity/presentation/controller/GoogleIdentityLinkController.java) · [GoogleLinkChallengeRepository](../../../services/auth-service/src/main/java/com/vellumhub/auth/module/identity/infrastructure/persistence/JdbcGoogleLinkChallengeRepository.java) |
 | Login/link throttle: 20 attempts per minute per remote address, `429` + `Retry-After` | [AuthenticationThrottleFilter](../../../services/auth-service/src/main/java/com/vellumhub/auth/config/AuthenticationThrottleFilter.java) |
 | Sessions: JDBC, 30 min idle, 12 h absolute; logout does not revoke issued JWTs | [SessionLifecycleConfig](../../../services/auth-service/src/main/java/com/vellumhub/auth/config/SessionLifecycleConfig.java) · [AbsoluteSessionLifetimeFilter](../../../services/auth-service/src/main/java/com/vellumhub/auth/config/AbsoluteSessionLifetimeFilter.java) |
 

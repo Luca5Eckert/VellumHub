@@ -1,6 +1,10 @@
 package com.vellumhub.auth;
 
-import com.vellumhub.auth.identity.IdentityRole;
+import com.vellumhub.auth.module.identity.infrastructure.persistence.JdbcGoogleLinkChallengeRepository;
+import com.vellumhub.auth.module.identity.application.use_case.FederatedIdentityService;
+import com.vellumhub.auth.module.identity.domain.port.GoogleLinkChallengeRepository;
+import com.vellumhub.auth.module.identity.domain.port.IdentityRepository;
+import com.vellumhub.auth.module.identity.domain.model.IdentityRole;
 
 import static org.assertj.core.api.Assertions.*;
 
@@ -10,7 +14,6 @@ import com.nimbusds.jose.jwk.*;
 import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
 import com.nimbusds.jwt.*;
 import com.sun.net.httpserver.HttpServer;
-import com.vellumhub.auth.identity.*;
 import java.net.*;
 import java.net.http.*;
 import java.nio.charset.StandardCharsets;
@@ -262,7 +265,7 @@ class FederatedOidcLifecycleIntegrationTest {
     @Test void challengeHasExactlyOneConsumerAcrossIndependentRepositoryInstances() throws Exception {
         UUID id = UUID.randomUUID();
         identities.createIfAbsent(id, id + "@example.invalid", "{noop}test-only", IdentityRole.USER);
-        var other = new GoogleLinkChallengeRepository(jdbc);
+        var other = new JdbcGoogleLinkChallengeRepository(jdbc);
         challenges.issue("session-" + id, id, "one-time-nonce", Instant.now().plusSeconds(60));
         try (var pool = Executors.newFixedThreadPool(2)) {
             var start = new CountDownLatch(1);

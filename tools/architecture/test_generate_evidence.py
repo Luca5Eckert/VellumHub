@@ -38,6 +38,7 @@ class FitnessEvidenceTest(unittest.TestCase):
              "test": "domainMustNotDependOnAdaptersOrControllers",
              "status": "PASS", "failure": None}
             for service, cls in (
+                ("vellumhub.auth", "Auth"),
                 ("catalog_service", "Catalog"),
                 ("engagement_service", "Engagement"),
                 ("user_service", "User"),
@@ -52,9 +53,9 @@ class FitnessEvidenceTest(unittest.TestCase):
                           "test": "readAutonomy", "status": "PASS", "failure": None}
         report = evaluate(rule, samples + [gateway, false_positive], None, None, "abc")
         self.assertEqual(report["result"], "PASS")
-        self.assertEqual(len(report["passedSuites"]), 4)
+        self.assertEqual(len(report["passedSuites"]), 5)
         self.assertEqual(len(report["skippedCases"]), 1)
-        self.assertEqual(evaluate(rule, samples[:3] + [gateway, false_positive],
+        self.assertEqual(evaluate(rule, samples[1:] + [gateway, false_positive],
                                   None, None, "abc")["result"], "SKIPPED")
 
     def test_junit_parsing_preserves_test_outcomes(self):

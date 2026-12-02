@@ -1,6 +1,6 @@
 package com.vellumhub.auth.config;
 
-import com.vellumhub.auth.identity.IdentityRepository;
+import com.vellumhub.auth.module.identity.domain.port.IdentityRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

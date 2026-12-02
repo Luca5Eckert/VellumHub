@@ -2,11 +2,18 @@ package com.vellumhub.auth.config;
 
 import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.proc.SecurityContext;
+import com.vellumhub.auth.module.identity.domain.port.IdentityRepository;
 import com.vellumhub.security.jwt.JwtAccessToken;
-import java.util.List;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import java.util.ArrayList;
-import java.util.UUID;
+import java.util.List;
 import java.util.Set;
+import java.util.UUID;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -15,31 +22,25 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.oauth2.server.authorization.OAuth2TokenType;
+import org.springframework.security.config.annotation.web.configuration.OAuth2AuthorizationServerConfiguration;
+import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserRequest;
+import org.springframework.security.oauth2.client.userinfo.OAuth2UserService;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
-import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
-import org.springframework.security.config.annotation.web.configuration.OAuth2AuthorizationServerConfiguration;
+import org.springframework.security.oauth2.server.authorization.OAuth2TokenType;
 import org.springframework.security.oauth2.server.authorization.settings.AuthorizationServerSettings;
 import org.springframework.security.oauth2.server.authorization.token.JwtEncodingContext;
 import org.springframework.security.oauth2.server.authorization.token.OAuth2TokenCustomizer;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
-import org.springframework.security.web.util.matcher.MediaTypeRequestMatcher;
-import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.security.oauth2.client.userinfo.OAuth2UserService;
-import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserRequest;
-import org.springframework.security.oauth2.core.oidc.user.OidcUser;
-import org.springframework.web.filter.OncePerRequestFilter;
-import jakarta.servlet.FilterChain;
-import jakarta.servlet.ServletException;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
-import java.io.IOException;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.MediaTypeRequestMatcher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.web.filter.OncePerRequestFilter;
 
 @Configuration(proxyBeanMethods = false)
 public class AuthorizationServerConfig {
@@ -65,7 +66,7 @@ public class AuthorizationServerConfig {
     @Bean
     @Order(1)
     SecurityFilterChain authorizationServerChain(HttpSecurity http,
-            com.vellumhub.auth.identity.IdentityRepository identities,
+            IdentityRepository identities,
             @Value("${vellum.auth.allowed-origin}") String origin) throws Exception {
         http.oauth2AuthorizationServer(as -> {
             http.securityMatcher(as.getEndpointsMatcher());
@@ -128,7 +129,7 @@ public class AuthorizationServerConfig {
     @Bean
     @Order(3)
     SecurityFilterChain applicationChain(HttpSecurity http,
-            com.vellumhub.auth.identity.IdentityRepository identities,
+            IdentityRepository identities,
             org.springframework.jdbc.core.JdbcTemplate jdbc,
             io.micrometer.core.instrument.MeterRegistry metrics,
             @Value("${vellum.auth.attempts-per-minute:20}") int attemptsPerMinute,
@@ -193,7 +194,7 @@ public class AuthorizationServerConfig {
 
     @Bean
     OAuth2TokenCustomizer<JwtEncodingContext> accessTokenClaims(
-            com.vellumhub.auth.identity.IdentityRepository identities,
+            IdentityRepository identities,
             @Value("${vellum.auth.api-audience:api://vellumhub}") String audience) {
         return context -> {
             if (!OAuth2TokenType.ACCESS_TOKEN.equals(context.getTokenType())) {
@@ -206,7 +207,7 @@ public class AuthorizationServerConfig {
             String subject = context.getPrincipal().getName();
             UUID.fromString(subject); // Fail closed if username/email leaks into the principal.
             var identity = identities.findById(UUID.fromString(subject))
-                    .filter(com.vellumhub.auth.identity.IdentityRepository.Identity::active)
+                    .filter(IdentityRepository.Identity::active)
                     .orElseThrow(() -> new org.springframework.security.oauth2.core.OAuth2AuthenticationException("invalid_grant"));
             context.getJwsHeader().type("at+jwt");
             context.getClaims()

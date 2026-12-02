@@ -16,12 +16,12 @@
       "id": "AFF-STR-001",
       "status": "ENFORCED",
       "assertion": "Service-local domain dependency direction",
-      "scope": "ArchUnit five deployable services",
+      "scope": "ArchUnit six deployable services",
       "command": "mvn -B -Dtest='*ArchitectureFitnessTest' test",
       "suites": [
         "*ArchitectureFitnessTest"
       ],
-      "minSuites": 4,
+      "minSuites": 5,
       "allowedSkippedSuites": [
         "*GatewayArchitectureFitnessTest"
       ],
@@ -53,7 +53,8 @@
         "*GatewayArchitectureFitnessTest"
       ],
       "excludedSuites": [
-        "*ReadAutonomyArchitectureFitnessTest"
+        "*ReadAutonomyArchitectureFitnessTest",
+        "*AuthArchitectureFitnessTest"
       ]
     },
     {

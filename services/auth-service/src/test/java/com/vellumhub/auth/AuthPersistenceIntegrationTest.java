@@ -1,13 +1,15 @@
 package com.vellumhub.auth;
 
-import com.vellumhub.auth.identity.IdentityRole;
+import com.vellumhub.auth.module.identity.domain.model.IdentityRole;
+import com.vellumhub.auth.module.identity.domain.port.FederatedIdentityRepository;
+import com.vellumhub.auth.module.identity.domain.port.OnboardingIdentityRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.vellumhub.auth.identity.IdentityDetailsService;
-import com.vellumhub.auth.identity.IdentityRepository;
-import com.vellumhub.auth.identity.UuidV7;
+import com.vellumhub.auth.module.identity.infrastructure.security.IdentityDetailsService;
+import com.vellumhub.auth.module.identity.domain.port.IdentityRepository;
+import com.vellumhub.auth.share.identifier.UuidV7;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.KeyPairGenerator;
@@ -50,8 +52,8 @@ class AuthPersistenceIntegrationTest {
     @Autowired IdentityRepository identities;
     @Autowired IdentityDetailsService details;
     @Autowired UuidV7 ids;
-    @Autowired com.vellumhub.auth.identity.OnboardingIdentityRepository onboarding;
-    @Autowired com.vellumhub.auth.identity.FederatedIdentityRepository federated;
+    @Autowired OnboardingIdentityRepository onboarding;
+    @Autowired FederatedIdentityRepository federated;
 
     @Test
     void persistsPublicPkceClientAndCanonicalUserIdentity() {
@@ -73,7 +75,6 @@ class AuthPersistenceIntegrationTest {
         assertThat(details.loadUserByUsername("TEST@example.invalid").getUsername())
                 .isEqualTo(id.toString());
     }
-
 
     @Test
     void pendingIdentityCannotAuthenticateUntilConfirmedByUserService() {
@@ -107,7 +108,7 @@ class AuthPersistenceIntegrationTest {
                 .isInstanceOf(org.springframework.security.core.userdetails.UsernameNotFoundException.class);
         assertThatThrownBy(() -> federated.resolveOrCreate("https://accounts.google.com",
                 "other-subject", email, "Other", ids.next()))
-                .isInstanceOf(com.vellumhub.auth.identity.FederatedIdentityRepository.FederationConflictException.class);
+                .isInstanceOf(FederatedIdentityRepository.FederationConflictException.class);
         assertThat(federated.findLinked("https://accounts.google.com", "other-subject")).isNull();
     }
 

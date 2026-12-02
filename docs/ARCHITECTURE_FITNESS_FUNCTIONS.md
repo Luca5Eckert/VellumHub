@@ -28,11 +28,11 @@ mvn -B verify
 mvn -B -Pdistributed-e2e verify
 ```
 
-The default reactor has six deployable services and four shared libraries (`kafka-contracts`, `kafka-avro-contracts`, `jwt-security`, `distributed-test-support`); `integration-tests/distributed-e2e` remains opt-in. The Python static checks have negative fixtures and a GitHub Actions workflow. The Maven Enforcer plugin in the five domain/gateway service POMs resolves and checks transitive dependencies at `validate`; only deployable-to-deployable artifacts are banned. Shared `lib/kafka-contracts` and test support remain available.
+The default reactor has six deployable services and four shared libraries (`kafka-contracts`, `kafka-avro-contracts`, `jwt-security`, `distributed-test-support`); `integration-tests/distributed-e2e` remains opt-in. The Python static checks have negative fixtures and a GitHub Actions workflow. The Maven Enforcer plugin in the six service POMs resolves and checks transitive dependencies at `validate`; only deployable-to-deployable artifacts are banned. Shared `lib/kafka-contracts` and test support remain available.
 
 ### AFF-STR-001 and AFF-STR-002
 
-ArchUnit remains test-scoped in the five domain/gateway modules; Auth is covered by the deployable dependency and database-ownership checks. The domain boundary rule prohibits domain -> infrastructure/adapter/controller dependencies. The module rule checks slice cycles. Non-applicable package layouts use JUnit assumptions, so skipped tests do not claim coverage. Catalog also includes negative fixtures for forbidden dependencies and cycles.
+ArchUnit is test-scoped in the six services. Auth checks that its identity application and domain packages do not depend on infrastructure or presentation. The domain boundary rule prohibits domain -> infrastructure/adapter/controller dependencies. The module rule checks slice cycles in services with multiple business modules. Non-applicable package layouts use JUnit assumptions, so skipped tests do not claim coverage. Catalog also includes negative fixtures for forbidden dependencies and cycles.
 
 Catalog additionally forbids `..application.handler..` -> `..presentation..`: use-case handlers take application commands (for example `UpdateBookCommand`) and return domain or application types (`BookCover`), while the `BookService` facade maps HTTP DTOs. A negative fixture proves the rule fails on a handler that accepts a DTO. Other services do not yet assert this slice.
 

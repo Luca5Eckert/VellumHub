@@ -5,8 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-import com.vellumhub.auth.identity.IdentityRepository;
-import com.vellumhub.auth.identity.IdentityRole;
+import com.vellumhub.auth.module.identity.domain.port.IdentityRepository;
+import com.vellumhub.auth.module.identity.domain.model.IdentityRole;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import jakarta.servlet.FilterChain;
 import java.time.*;

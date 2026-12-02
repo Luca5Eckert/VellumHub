@@ -1,5 +1,7 @@
 package com.vellumhub.auth.config;
 
+import com.vellumhub.auth.module.identity.domain.model.IdentityRole;
+import com.vellumhub.auth.module.identity.domain.port.IdentityRepository;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -17,7 +19,7 @@ import org.springframework.security.oauth2.server.authorization.client.Registere
 import org.springframework.security.oauth2.server.authorization.token.JwtEncodingContext;
 
 class AccessTokenClaimsTest {
-    private final com.vellumhub.auth.identity.IdentityRepository identities = mock(com.vellumhub.auth.identity.IdentityRepository.class);
+    private final IdentityRepository identities = mock(IdentityRepository.class);
     private final AuthorizationServerConfig config = new AuthorizationServerConfig();
 
     @Test
@@ -41,7 +43,7 @@ class AccessTokenClaimsTest {
         when(context.getRegisteredClient()).thenReturn(client);
 
         when(identities.findById(UUID.fromString(subject))).thenReturn(java.util.Optional.of(
-                new com.vellumhub.auth.identity.IdentityRepository.Identity(UUID.fromString(subject), "local", "hash", com.vellumhub.auth.identity.IdentityRole.ADMIN, true)));
+                new IdentityRepository.Identity(UUID.fromString(subject), "local", "hash", IdentityRole.ADMIN, true)));
         config.accessTokenClaims(identities, "api://vellumhub").customize(context);
 
         assertThat(claims.build().getClaimAsString("grant_type")).isEqualTo("authorization_code");
