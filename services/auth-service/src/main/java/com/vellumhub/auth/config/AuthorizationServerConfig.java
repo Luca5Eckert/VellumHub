@@ -4,15 +4,8 @@ import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.proc.SecurityContext;
 import com.vellumhub.auth.module.identity.domain.port.IdentityRepository;
 import com.vellumhub.security.jwt.JwtAccessToken;
-import jakarta.servlet.FilterChain;
-import jakarta.servlet.ServletException;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
-import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import java.util.UUID;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -29,10 +22,7 @@ import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
-import org.springframework.security.oauth2.server.authorization.OAuth2TokenType;
 import org.springframework.security.oauth2.server.authorization.settings.AuthorizationServerSettings;
-import org.springframework.security.oauth2.server.authorization.token.JwtEncodingContext;
-import org.springframework.security.oauth2.server.authorization.token.OAuth2TokenCustomizer;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
@@ -40,7 +30,6 @@ import org.springframework.security.web.servlet.util.matcher.PathPatternRequestM
 import org.springframework.security.web.util.matcher.MediaTypeRequestMatcher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-import org.springframework.web.filter.OncePerRequestFilter;
 
 @Configuration(proxyBeanMethods = false)
 public class AuthorizationServerConfig {
@@ -79,7 +68,7 @@ public class AuthorizationServerConfig {
             .csrf(csrf -> csrf.ignoringRequestMatchers(
                     PathPatternRequestMatcher.pathPattern("/oauth2/token")))
             .cors(cors -> cors.configurationSource(corsSource(origin)))
-            .addFilterBefore(s256OnlyFilter(), SecurityContextHolderFilter.class)
+            .addFilterBefore(new PkceS256Filter(), SecurityContextHolderFilter.class)
             .addFilterAfter(new ActiveIdentitySessionFilter(identities), SecurityContextHolderFilter.class);
         return http.build();
     }
@@ -88,24 +77,6 @@ public class AuthorizationServerConfig {
         var matcher = new MediaTypeRequestMatcher(MediaType.TEXT_HTML);
         matcher.setIgnoredMediaTypes(Set.of(MediaType.ALL));
         return matcher;
-    }
-
-    private OncePerRequestFilter s256OnlyFilter() {
-        return new OncePerRequestFilter() {
-            @Override
-            protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
-                                            FilterChain chain) throws ServletException, IOException {
-                if ("/oauth2/authorize".equals(request.getServletPath())
-                        && "code".equals(request.getParameter("response_type"))
-                        && (!"S256".equals(request.getParameter("code_challenge_method"))
-                        || request.getParameter("code_challenge") == null
-                        || request.getParameter("code_challenge").isBlank())) {
-                    response.sendError(HttpServletResponse.SC_BAD_REQUEST, "PKCE S256 required");
-                    return;
-                }
-                chain.doFilter(request, response);
-            }
-        };
     }
 
     @Bean
@@ -190,33 +161,5 @@ public class AuthorizationServerConfig {
     @org.springframework.context.annotation.Primary
     JwtDecoder jwtDecoder(JWKSource<SecurityContext> keys) {
         return OAuth2AuthorizationServerConfiguration.jwtDecoder(keys);
-    }
-
-    @Bean
-    OAuth2TokenCustomizer<JwtEncodingContext> accessTokenClaims(
-            IdentityRepository identities,
-            @Value("${vellum.auth.api-audience:api://vellumhub}") String audience) {
-        return context -> {
-            if (!OAuth2TokenType.ACCESS_TOKEN.equals(context.getTokenType())) {
-                return; // OIDC ID tokens keep their own typ/aud semantics.
-            }
-            if (!org.springframework.security.oauth2.core.AuthorizationGrantType.AUTHORIZATION_CODE
-                    .equals(context.getAuthorizationGrantType())) {
-                throw new org.springframework.security.oauth2.core.OAuth2AuthenticationException("unauthorized_client");
-            }
-            String subject = context.getPrincipal().getName();
-            UUID.fromString(subject); // Fail closed if username/email leaks into the principal.
-            var identity = identities.findById(UUID.fromString(subject))
-                    .filter(IdentityRepository.Identity::active)
-                    .orElseThrow(() -> new org.springframework.security.oauth2.core.OAuth2AuthenticationException("invalid_grant"));
-            context.getJwsHeader().type("at+jwt");
-            context.getClaims()
-                    .subject(subject)
-                    .audience(new ArrayList<>(List.of(audience)))
-                    .id(UUID.randomUUID().toString())
-                    .claim("client_id", context.getRegisteredClient().getClientId())
-                    .claim("grant_type", "authorization_code")
-                    .claim("roles", new ArrayList<>(List.of(identity.role().name())));
-        };
     }
 }

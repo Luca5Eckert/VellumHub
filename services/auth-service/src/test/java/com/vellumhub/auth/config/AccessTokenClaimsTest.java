@@ -20,7 +20,7 @@ import org.springframework.security.oauth2.server.authorization.token.JwtEncodin
 
 class AccessTokenClaimsTest {
     private final IdentityRepository identities = mock(IdentityRepository.class);
-    private final AuthorizationServerConfig config = new AuthorizationServerConfig();
+    private final AccessTokenClaimsConfig config = new AccessTokenClaimsConfig();
 
     @Test
     void emitsRfc9068AccessTokenWithCanonicalSubjectNotEmail() {
