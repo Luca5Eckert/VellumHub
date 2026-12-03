@@ -27,7 +27,7 @@ const dictionary = new StyleDictionary({
 })
 const [file] = await dictionary.formatPlatform('css')
 if (process.argv.includes('--check')) {
-  if (await readFile(output, 'utf8') !== file.output) throw new Error('Run npm run tokens to refresh the CSS')
+  if ((await readFile(output, 'utf8')).replace(/\r\n/g, '\n') !== file.output) throw new Error('Run npm run tokens to refresh the CSS')
 } else {
   await writeFile(output, file.output)
 }
