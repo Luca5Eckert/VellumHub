@@ -1,7 +1,6 @@
 package com.vellumhub.auth.module.identity.infrastructure.persistence;
 
 import com.vellumhub.auth.module.identity.domain.port.OnboardingIdentityRepository;
-import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -28,10 +27,20 @@ public class JdbcOnboardingIdentityRepository implements OnboardingIdentityRepos
 
     @Override
     public boolean activate(UUID id) {
-        return jdbc.update("""
+        int updated = jdbc.update("""
                 UPDATE auth_identity SET active = true, provisioning_state = 'ACTIVE'
                 WHERE id = ? AND provisioning_state = 'PENDING_PROFILE'
-                """, id) == 1;
+                """, id);
+        if (updated == 1) {
+            return true;
+        }
+        // The reconciler can finish provisioning before the registration request reaches this update.
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (
+                    SELECT 1 FROM auth_identity
+                    WHERE id = ? AND active = true AND provisioning_state = 'ACTIVE'
+                )
+                """, Boolean.class, id));
     }
 
     @Override

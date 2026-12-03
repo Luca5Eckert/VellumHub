@@ -126,6 +126,8 @@ class AuthPersistenceIntegrationTest {
             }
         });
         assertThat(onboarding.activate(id)).isTrue();
+        assertThat(onboarding.activate(id)).isTrue();
+        assertThat(onboarding.activate(ids.next())).isFalse();
         assertThat(details.loadUserByUsername(email).isEnabled()).isTrue();
     }
 
