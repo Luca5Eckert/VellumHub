@@ -96,6 +96,23 @@ class FederatedOidcLifecycleIntegrationTest {
     }
     @AfterAll static void stopProvider() { upstream.stop(0); }
 
+    @Test
+    void localHarnessAcceptsBrowserPreflightForBearerRequests() throws Exception {
+        var browser = new Browser();
+        String origin = "http://127.0.0.1:9100";
+        var request = HttpRequest.newBuilder(browser.uri("/poc/api/me"))
+                .header("Origin", origin)
+                .header("Access-Control-Request-Method", "GET")
+                .header("Access-Control-Request-Headers", "authorization")
+                .method("OPTIONS", HttpRequest.BodyPublishers.noBody())
+                .build();
+
+        var response = browser.http.send(request, HttpResponse.BodyHandlers.discarding());
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.headers().firstValue("Access-Control-Allow-Origin")).contains(origin);
+    }
+
     @Test void googleCodeExchangeSurvivesJdbcSerializationAndRetainsCanonicalSubject() throws Exception {
         Browser b = new Browser();
         Map<String, Object> tokens = googleTokens(b);

@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Component;
  * Does not print passwords and does not alter existing credentials on restart.
  */
 @Component
+@Profile("local-poc")
 @ConditionalOnProperty(prefix = "vellum.poc.fixture", name = "enabled", havingValue = "true")
 public class PocIdentityFixture implements ApplicationRunner {
     private final IdentityRepository identities;

@@ -2,13 +2,11 @@ package com.vellumhub.auth;
 
 import com.vellumhub.auth.module.identity.domain.model.IdentityRole;
 import com.vellumhub.auth.module.identity.domain.port.FederatedIdentityRepository;
-import com.vellumhub.auth.module.identity.domain.port.OnboardingIdentityRepository;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-
-import com.vellumhub.auth.module.identity.infrastructure.security.IdentityDetailsService;
 import com.vellumhub.auth.module.identity.domain.port.IdentityRepository;
+import com.vellumhub.auth.module.identity.domain.port.OnboardingIdentityRepository;
+import com.vellumhub.auth.module.identity.infrastructure.security.IdentityDetailsService;
+import com.vellumhub.auth.poc.PocIdentityFixture;
+import com.vellumhub.auth.poc.PocProtectedController;
 import com.vellumhub.auth.share.identifier.UuidV7;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -17,6 +15,7 @@ import java.util.Base64;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.ApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
@@ -28,9 +27,18 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 /** Real PostgreSQL/Flyway/JDBC integration. Requires Docker, never an H2 substitute. */
 @Testcontainers
-@SpringBootTest(properties = {"spring.profiles.active=local-poc", "vellum.poc.fixture.enabled=false"})
+@SpringBootTest(properties = {
+        "vellum.auth.issuer=https://auth.example.invalid",
+        "vellum.client.enabled=true",
+        "vellum.client.redirect-uri=https://app.example.invalid/callback",
+        "vellum.client.post-logout-uri=https://app.example.invalid/",
+        "vellum.poc.fixture.enabled=true"
+})
 class AuthPersistenceIntegrationTest {
     @Container
     static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine");
@@ -47,6 +55,7 @@ class AuthPersistenceIntegrationTest {
         props.add("vellum.auth.keys.kid", () -> "test-key-1");
     }
 
+    @Autowired ApplicationContext context;
     @Autowired JdbcTemplate jdbc;
     @Autowired RegisteredClientRepository clients;
     @Autowired IdentityRepository identities;
@@ -54,6 +63,13 @@ class AuthPersistenceIntegrationTest {
     @Autowired UuidV7 ids;
     @Autowired OnboardingIdentityRepository onboarding;
     @Autowired FederatedIdentityRepository federated;
+
+    @Test
+    void defaultProfileDoesNotRegisterRegressionHarness() {
+        assertThat(context.getBeansOfType(PocIdentityFixture.class)).isEmpty();
+        assertThat(context.getBeansOfType(PocProtectedController.class)).isEmpty();
+        assertThat(context.containsBean("pocResourceServerChain")).isFalse();
+    }
 
     @Test
     void persistsPublicPkceClientAndCanonicalUserIdentity() {

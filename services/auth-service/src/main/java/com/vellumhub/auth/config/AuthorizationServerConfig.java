@@ -10,6 +10,7 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
@@ -44,7 +45,6 @@ public class AuthorizationServerConfig {
                 && ("/oauth2/token".equals(request.getServletPath())
                     || "/oauth2/jwks".equals(request.getServletPath())
                     || request.getServletPath().startsWith("/.well-known/")
-                    || request.getServletPath().startsWith("/poc/api/")
                     || "/v1/identity/register".equals(request.getServletPath())))
             .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
             .cors(cors -> cors.configurationSource(corsSource(origin)))
@@ -81,6 +81,7 @@ public class AuthorizationServerConfig {
 
     @Bean
     @Order(2)
+    @Profile("local-poc")
     SecurityFilterChain pocResourceServerChain(HttpSecurity http,
             @Value("${vellum.auth.issuer}") String issuer,
             @Value("${vellum.auth.api-audience:api://vellumhub}") String audience,

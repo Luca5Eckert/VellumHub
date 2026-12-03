@@ -95,7 +95,7 @@ Default runtime topology:
 - Prometheus scrapes the Auth management endpoint;
 - Alloy collects Auth logs.
 
-`infra/compose/tests/auth-poc.yaml`, `infra/compose/oidc-local.yaml` and `infra/compose/google-federation.yaml` are regression harnesses only, not activation switches for the authentication architecture.
+`infra/compose/tests/auth-poc.yaml`, `infra/compose/oidc-local.yaml` and `infra/compose/google-federation.yaml` run the regression harness with the `local-poc` profile. That profile enables the `/poc/api/me` test route and permits opt-in fixture seeding.
 
 ## Local Google federation
 
