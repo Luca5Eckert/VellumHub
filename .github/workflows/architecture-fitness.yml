@@ -50,11 +50,11 @@ jobs:
 
       # Run all three independent fitness assertions even if an earlier one fails.
       # Preserve the original AFF evidence artifact names and fail-closed status.
-      - name: Run five service architecture suites
+      - name: Run service architecture suites
         if: success() || failure()
         run: >-
           bash tools/ci/retry_dependency_resolution.sh mvn -B
-          -pl services/catalog-service,services/engagement-service,services/user-service,services/recommendation-service,services/gateway-service
+          -pl services/auth-service,services/catalog-service,services/engagement-service,services/user-service,services/recommendation-service,services/gateway-service
           -am
           -Dtest='*ArchitectureFitnessTest'
           -Dsurefire.failIfNoSpecifiedTests=false

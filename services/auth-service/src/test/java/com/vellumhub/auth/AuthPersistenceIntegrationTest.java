@@ -1,13 +1,14 @@
 package com.vellumhub.auth;
 
-import com.vellumhub.auth.identity.IdentityRole;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-
-import com.vellumhub.auth.identity.IdentityDetailsService;
-import com.vellumhub.auth.identity.IdentityRepository;
-import com.vellumhub.auth.identity.UuidV7;
+import com.vellumhub.auth.module.authentication.domain.port.AuthenticationAttemptStore;
+import com.vellumhub.auth.module.identity.domain.model.IdentityRole;
+import com.vellumhub.auth.module.identity.domain.port.FederatedIdentityRepository;
+import com.vellumhub.auth.module.identity.domain.port.IdentityRepository;
+import com.vellumhub.auth.module.identity.domain.port.OnboardingIdentityRepository;
+import com.vellumhub.auth.module.identity.infrastructure.security.IdentityDetailsService;
+import com.vellumhub.auth.poc.PocIdentityFixture;
+import com.vellumhub.auth.poc.PocProtectedController;
+import com.vellumhub.auth.share.identifier.UuidV7;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.KeyPairGenerator;
@@ -15,6 +16,7 @@ import java.util.Base64;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.ApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
@@ -26,9 +28,18 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 /** Real PostgreSQL/Flyway/JDBC integration. Requires Docker, never an H2 substitute. */
 @Testcontainers
-@SpringBootTest(properties = {"spring.profiles.active=local-poc", "vellum.poc.fixture.enabled=false"})
+@SpringBootTest(properties = {
+        "vellum.auth.issuer=https://auth.example.invalid",
+        "vellum.client.enabled=true",
+        "vellum.client.redirect-uri=https://app.example.invalid/callback",
+        "vellum.client.post-logout-uri=https://app.example.invalid/",
+        "vellum.poc.fixture.enabled=true"
+})
 class AuthPersistenceIntegrationTest {
     @Container
     static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine");
@@ -45,13 +56,39 @@ class AuthPersistenceIntegrationTest {
         props.add("vellum.auth.keys.kid", () -> "test-key-1");
     }
 
+    @Autowired ApplicationContext context;
+    @Autowired AuthenticationAttemptStore attempts;
     @Autowired JdbcTemplate jdbc;
     @Autowired RegisteredClientRepository clients;
     @Autowired IdentityRepository identities;
     @Autowired IdentityDetailsService details;
     @Autowired UuidV7 ids;
-    @Autowired com.vellumhub.auth.identity.OnboardingIdentityRepository onboarding;
-    @Autowired com.vellumhub.auth.identity.FederatedIdentityRepository federated;
+    @Autowired OnboardingIdentityRepository onboarding;
+    @Autowired FederatedIdentityRepository federated;
+
+    @Test
+    void authenticationAttemptCountIsScopedToRemoteHashAndWindow() {
+        String remote = "a".repeat(64);
+        String otherRemote = "b".repeat(64);
+        long window = 180_000;
+
+        assertThat(attempts.recordAttempt(remote, window)).isEqualTo(1);
+        assertThat(attempts.recordAttempt(remote, window)).isEqualTo(2);
+        assertThat(attempts.recordAttempt(otherRemote, window)).isEqualTo(1);
+        assertThat(attempts.recordAttempt(remote, window + 60_000)).isEqualTo(1);
+        attempts.recordAttempt(remote, window + 180_000);
+
+        assertThat(jdbc.queryForObject(
+                "SELECT count(*) FROM auth_attempt_window WHERE window_start = ?", Long.class, window))
+                .isZero();
+    }
+
+    @Test
+    void defaultProfileDoesNotRegisterRegressionHarness() {
+        assertThat(context.getBeansOfType(PocIdentityFixture.class)).isEmpty();
+        assertThat(context.getBeansOfType(PocProtectedController.class)).isEmpty();
+        assertThat(context.containsBean("pocResourceServerChain")).isFalse();
+    }
 
     @Test
     void persistsPublicPkceClientAndCanonicalUserIdentity() {
@@ -74,7 +111,6 @@ class AuthPersistenceIntegrationTest {
                 .isEqualTo(id.toString());
     }
 
-
     @Test
     void pendingIdentityCannotAuthenticateUntilConfirmedByUserService() {
         var id = ids.next();
@@ -90,6 +126,8 @@ class AuthPersistenceIntegrationTest {
             }
         });
         assertThat(onboarding.activate(id)).isTrue();
+        assertThat(onboarding.activate(id)).isTrue();
+        assertThat(onboarding.activate(ids.next())).isFalse();
         assertThat(details.loadUserByUsername(email).isEnabled()).isTrue();
     }
 
@@ -107,7 +145,7 @@ class AuthPersistenceIntegrationTest {
                 .isInstanceOf(org.springframework.security.core.userdetails.UsernameNotFoundException.class);
         assertThatThrownBy(() -> federated.resolveOrCreate("https://accounts.google.com",
                 "other-subject", email, "Other", ids.next()))
-                .isInstanceOf(com.vellumhub.auth.identity.FederatedIdentityRepository.FederationConflictException.class);
+                .isInstanceOf(FederatedIdentityRepository.FederationConflictException.class);
         assertThat(federated.findLinked("https://accounts.google.com", "other-subject")).isNull();
     }
 
