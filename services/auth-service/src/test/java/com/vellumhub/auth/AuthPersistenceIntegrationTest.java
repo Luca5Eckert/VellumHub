@@ -1,5 +1,6 @@
 package com.vellumhub.auth;
 
+import com.vellumhub.auth.module.authentication.domain.port.AuthenticationAttemptStore;
 import com.vellumhub.auth.module.identity.domain.model.IdentityRole;
 import com.vellumhub.auth.module.identity.domain.port.FederatedIdentityRepository;
 import com.vellumhub.auth.module.identity.domain.port.IdentityRepository;
@@ -56,6 +57,7 @@ class AuthPersistenceIntegrationTest {
     }
 
     @Autowired ApplicationContext context;
+    @Autowired AuthenticationAttemptStore attempts;
     @Autowired JdbcTemplate jdbc;
     @Autowired RegisteredClientRepository clients;
     @Autowired IdentityRepository identities;
@@ -63,6 +65,23 @@ class AuthPersistenceIntegrationTest {
     @Autowired UuidV7 ids;
     @Autowired OnboardingIdentityRepository onboarding;
     @Autowired FederatedIdentityRepository federated;
+
+    @Test
+    void authenticationAttemptCountIsScopedToRemoteHashAndWindow() {
+        String remote = "a".repeat(64);
+        String otherRemote = "b".repeat(64);
+        long window = 180_000;
+
+        assertThat(attempts.recordAttempt(remote, window)).isEqualTo(1);
+        assertThat(attempts.recordAttempt(remote, window)).isEqualTo(2);
+        assertThat(attempts.recordAttempt(otherRemote, window)).isEqualTo(1);
+        assertThat(attempts.recordAttempt(remote, window + 60_000)).isEqualTo(1);
+        attempts.recordAttempt(remote, window + 180_000);
+
+        assertThat(jdbc.queryForObject(
+                "SELECT count(*) FROM auth_attempt_window WHERE window_start = ?", Long.class, window))
+                .isZero();
+    }
 
     @Test
     void defaultProfileDoesNotRegisterRegressionHarness() {

@@ -17,10 +17,10 @@ class AuthArchitectureFitnessTest {
             .allowEmptyShould(false);
 
     @Test
-    void identityCoreDoesNotDependOnAdapters() {
+    void moduleCoreDoesNotDependOnAdapters() {
         CORE_BOUNDARY.check(new ClassFileImporter()
                 .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
-                .importPackages("com.vellumhub.auth.module.identity"));
+                .importPackages("com.vellumhub.auth.module"));
     }
 
     @Test

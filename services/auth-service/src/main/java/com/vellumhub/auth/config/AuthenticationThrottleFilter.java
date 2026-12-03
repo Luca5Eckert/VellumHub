@@ -1,5 +1,6 @@
 package com.vellumhub.auth.config;
 
+import com.vellumhub.auth.module.authentication.domain.port.AuthenticationAttemptStore;
 import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -11,19 +12,18 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.util.HexFormat;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /** Shared fixed-window limit for credential proofs and OIDC starts. No raw IP or account label. */
 final class AuthenticationThrottleFilter extends OncePerRequestFilter {
-    private final JdbcTemplate jdbc;
+    private final AuthenticationAttemptStore attemptStore;
     private final MeterRegistry metrics;
     private final int limit;
     private final Clock clock;
 
-    AuthenticationThrottleFilter(JdbcTemplate jdbc, MeterRegistry metrics, int limit, Clock clock) {
+    AuthenticationThrottleFilter(AuthenticationAttemptStore attemptStore, MeterRegistry metrics, int limit, Clock clock) {
         if (limit < 1) { throw new IllegalArgumentException("Authentication limit must be positive"); }
-        this.jdbc = jdbc;
+        this.attemptStore = attemptStore;
         this.metrics = metrics;
         this.limit = limit;
         this.clock = clock;
@@ -39,13 +39,7 @@ final class AuthenticationThrottleFilter extends OncePerRequestFilter {
         boolean oidc = "GET".equals(request.getMethod()) && "/oauth2/authorization/google".equals(path);
         if (proof || oidc) {
             long window = clock.millis() / 60000 * 60000;
-            jdbc.update("DELETE FROM auth_attempt_window WHERE window_start < ?", window - 120000);
-            Integer attempts = jdbc.queryForObject("""
-                    INSERT INTO auth_attempt_window (remote_hash, window_start, attempts) VALUES (?, ?, 1)
-                    ON CONFLICT (remote_hash, window_start)
-                    DO UPDATE SET attempts = LEAST(auth_attempt_window.attempts + 1, 1000000)
-                    RETURNING attempts
-                    """, Integer.class, hash(request.getRemoteAddr()), window);
+            Integer attempts = attemptStore.recordAttempt(hash(request.getRemoteAddr()), window);
             if (attempts == null || attempts > limit) {
                 metrics.counter("vellum.auth.attempts", "outcome", "throttled").increment();
                 response.setHeader("Retry-After", Long.toString(60 - clock.millis() / 1000 % 60));

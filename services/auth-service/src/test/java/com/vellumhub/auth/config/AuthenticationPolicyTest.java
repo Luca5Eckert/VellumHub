@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
+import com.vellumhub.auth.module.authentication.domain.port.AuthenticationAttemptStore;
 import com.vellumhub.auth.module.identity.domain.port.IdentityRepository;
 import com.vellumhub.auth.module.identity.domain.model.IdentityRole;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -13,7 +14,6 @@ import java.time.*;
 import java.util.*;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.*;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -54,10 +54,10 @@ class AuthenticationPolicyTest {
     }
 
     @Test void sharedAttemptLimitRejectsOidcStartsAndCountsWithoutIdentityLabels() throws Exception {
-        var jdbc = mock(JdbcTemplate.class);
-        when(jdbc.queryForObject(anyString(), eq(Integer.class), any(), any())).thenReturn(21);
+        var attemptStore = mock(AuthenticationAttemptStore.class);
+        when(attemptStore.recordAttempt(anyString(), anyLong())).thenReturn(21);
         var metrics = new SimpleMeterRegistry();
-        var filter = new AuthenticationThrottleFilter(jdbc, metrics, 20,
+        var filter = new AuthenticationThrottleFilter(attemptStore, metrics, 20,
                 Clock.fixed(Instant.parse("2026-10-26T12:00:01Z"), ZoneOffset.UTC));
         var request = new MockHttpServletRequest("GET", "/oauth2/authorization/google");
         request.setServletPath("/oauth2/authorization/google");

@@ -2,6 +2,7 @@ package com.vellumhub.auth.config;
 
 import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.proc.SecurityContext;
+import com.vellumhub.auth.module.authentication.domain.port.AuthenticationAttemptStore;
 import com.vellumhub.auth.module.identity.domain.port.IdentityRepository;
 import com.vellumhub.security.jwt.JwtAccessToken;
 import java.util.List;
@@ -102,7 +103,7 @@ public class AuthorizationServerConfig {
     @Order(3)
     SecurityFilterChain applicationChain(HttpSecurity http,
             IdentityRepository identities,
-            org.springframework.jdbc.core.JdbcTemplate jdbc,
+            AuthenticationAttemptStore attemptStore,
             io.micrometer.core.instrument.MeterRegistry metrics,
             @Value("${vellum.auth.attempts-per-minute:20}") int attemptsPerMinute,
             @Value("${vellum.google.enabled:false}") boolean googleEnabled,
@@ -117,7 +118,7 @@ public class AuthorizationServerConfig {
             .csrf(csrf -> csrf.ignoringRequestMatchers(
                     PathPatternRequestMatcher.pathPattern("/v1/identity/register")))
             .addFilterAfter(new ActiveIdentitySessionFilter(identities), SecurityContextHolderFilter.class)
-            .addFilterBefore(new AuthenticationThrottleFilter(jdbc, metrics, attemptsPerMinute, java.time.Clock.systemUTC()),
+            .addFilterBefore(new AuthenticationThrottleFilter(attemptStore, metrics, attemptsPerMinute, java.time.Clock.systemUTC()),
                     org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestRedirectFilter.class)
             .formLogin(Customizer.withDefaults())
             .logout(logout -> logout.logoutUrl("/logout").logoutSuccessUrl("/login?logout")

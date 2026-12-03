@@ -32,7 +32,7 @@ The default reactor has six deployable services and four shared libraries (`kafk
 
 ### AFF-STR-001 and AFF-STR-002
 
-ArchUnit is test-scoped in the six services. Auth checks that its identity application and domain packages do not depend on infrastructure or presentation. The domain boundary rule prohibits domain -> infrastructure/adapter/controller dependencies. The module rule checks slice cycles in services with multiple business modules. Non-applicable package layouts use JUnit assumptions, so skipped tests do not claim coverage. Catalog also includes negative fixtures for forbidden dependencies and cycles.
+ArchUnit is test-scoped in the six services. Auth checks that its module application and domain packages do not depend on infrastructure or presentation. The domain boundary rule prohibits domain -> infrastructure/adapter/controller dependencies. The module rule checks slice cycles in services with multiple business modules. Non-applicable package layouts use JUnit assumptions, so skipped tests do not claim coverage. Catalog also includes negative fixtures for forbidden dependencies and cycles.
 
 Catalog additionally forbids `..application.handler..` -> `..presentation..`: use-case handlers take application commands (for example `UpdateBookCommand`) and return domain or application types (`BookCover`), while the `BookService` facade maps HTTP DTOs. A negative fixture proves the rule fails on a handler that accepts a DTO. Other services do not yet assert this slice.
 
