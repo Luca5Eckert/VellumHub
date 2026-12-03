@@ -48,13 +48,12 @@
       "suites": [
         "*ArchitectureFitnessTest"
       ],
-      "minSuites": 4,
+      "minSuites": 5,
       "allowedSkippedSuites": [
         "*GatewayArchitectureFitnessTest"
       ],
       "excludedSuites": [
-        "*ReadAutonomyArchitectureFitnessTest",
-        "*AuthArchitectureFitnessTest"
+        "*ReadAutonomyArchitectureFitnessTest"
       ]
     },
     {

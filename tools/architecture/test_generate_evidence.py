@@ -32,7 +32,6 @@ class FitnessEvidenceTest(unittest.TestCase):
             self.assertEqual(evaluate(rule, record, None, None, "abc")["result"], outcome)
 
     def test_nonapplicable_gateway_is_recorded_without_inflating_coverage(self):
-        rule = self.rules["AFF-STR-001"]
         samples = [
             {"suite": "com." + service + ".architecture." + cls + "ArchitectureFitnessTest",
              "test": "domainMustNotDependOnAdaptersOrControllers",
@@ -51,12 +50,15 @@ class FitnessEvidenceTest(unittest.TestCase):
         false_positive = {"suite": "com.recommendation_service.architecture."
                                    "RecommendationReadAutonomyArchitectureFitnessTest",
                           "test": "readAutonomy", "status": "PASS", "failure": None}
-        report = evaluate(rule, samples + [gateway, false_positive], None, None, "abc")
-        self.assertEqual(report["result"], "PASS")
-        self.assertEqual(len(report["passedSuites"]), 5)
-        self.assertEqual(len(report["skippedCases"]), 1)
-        self.assertEqual(evaluate(rule, samples[1:] + [gateway, false_positive],
-                                  None, None, "abc")["result"], "SKIPPED")
+        for rule_id in ("AFF-STR-001", "AFF-STR-002"):
+            with self.subTest(rule=rule_id):
+                rule = self.rules[rule_id]
+                report = evaluate(rule, samples + [gateway, false_positive], None, None, "abc")
+                self.assertEqual(report["result"], "PASS")
+                self.assertEqual(len(report["passedSuites"]), 5)
+                self.assertEqual(len(report["skippedCases"]), 1)
+                self.assertEqual(evaluate(rule, samples[1:] + [gateway, false_positive],
+                                          None, None, "abc")["result"], "SKIPPED")
 
     def test_junit_parsing_preserves_test_outcomes(self):
         with TemporaryDirectory() as temp:

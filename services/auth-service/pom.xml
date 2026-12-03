@@ -21,7 +21,7 @@
         <password4j.version>1.8.4</password4j.version>
     </properties>
     <dependencies>
-        <!-- AFF-STR-001: identity dependency direction -->
+        <!-- AFF-STR-001/002: module dependency rules -->
         <dependency>
             <groupId>com.tngtech.archunit</groupId>
             <artifactId>archunit-junit5</artifactId>
