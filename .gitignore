@@ -17,8 +17,7 @@ __pycache__/
 .Python
 *.egg-info/
 .pytest_cache/
-# Maven build output
-target/
+/target/training-export/
 /training/.venv/
 
 # Local JWT signing material (never commit private keys)

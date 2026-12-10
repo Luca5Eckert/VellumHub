@@ -46,6 +46,7 @@ public class AuthorizationServerConfig {
                 && ("/oauth2/token".equals(request.getServletPath())
                     || "/oauth2/jwks".equals(request.getServletPath())
                     || request.getServletPath().startsWith("/.well-known/")
+                    || request.getServletPath().startsWith("/poc/api/")
                     || "/v1/identity/register".equals(request.getServletPath())))
             .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
             .cors(cors -> cors.configurationSource(corsSource(origin)))
