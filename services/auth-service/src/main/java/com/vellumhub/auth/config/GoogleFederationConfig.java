@@ -1,6 +1,6 @@
 package com.vellumhub.auth.config;
 
-import com.vellumhub.auth.identity.FederatedIdentityService;
+import com.vellumhub.auth.module.identity.application.use_case.FederatedIdentityService;
 import java.io.Serializable;
 import java.util.Collection;
 import java.util.Map;

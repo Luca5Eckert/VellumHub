@@ -9,7 +9,7 @@ const check = mode === '--check'
 async function writeOrCheck(file, value) {
   if (!check) {
     await writeFile(file, value)
-  } else if (await readFile(file, 'utf8') !== value) {
+  } else if ((await readFile(file, 'utf8')).replace(/\r\n/g, '\n') !== value) {
     throw new Error(`Contract drift in ${file.pathname}. Regenerate from the live Gateway.`)
   }
 }
