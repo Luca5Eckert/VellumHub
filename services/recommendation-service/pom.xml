@@ -255,7 +255,7 @@
                                         <exclude>com.mrs:engagement-service</exclude>
                                         <exclude>com.mrs:user-service</exclude>
                                         <exclude>com.mrs:recommendation-service</exclude>
-                                        <exclude>com.mrs:gateway-service</exclude>
+                                        <exclude>com.vellumhub:gateway-service</exclude>
                                     </excludes>
                                     <message>AFF-BOUND-003: deployable service-to-service dependencies are forbidden; use contracts instead.</message>
                                 </bannedDependencies>
