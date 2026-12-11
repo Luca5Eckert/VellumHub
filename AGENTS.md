@@ -18,6 +18,8 @@ Read the issue/PR, repository code and tests, relevant ADR, and existing .github
 - Before delivery: .agents/skills/backend-delivery-verification/SKILL.md
 - Architecture docs (C4, sequence, state diagrams): .agents/skills/architecture-diagrams/SKILL.md
 
+Verify skill routing and metadata after changing agent instructions: `python -m unittest discover -s tools/harness -p 'test_*.py' -v`. This checks discoverability, not instruction adherence.
+
 Each skill has one owner topic; do not add overlapping supplements. Maintain skills with the skill-creator workflow: specific, trigger-rich descriptions, explained reasons instead of bare rules, and no overlapping skills.
 
 ## Validation and quality
