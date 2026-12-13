@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "experimentId": "HE-02",
+  "baseSha": "892c9563e29ed5dd16b05157de1b749ec86115dc",
+  "approvalStatus": "PENDING",
+  "tasks": [
+    {
+      "id": "HE-A",
+      "specificationPath": "tools/harness/evaluation/tasks/HE-A.md",
+      "scope": [
+        "services/catalog-service/src/main/java/com/vellumhub/catalog_service/module/book/application/handler/update/UpdateBookHandler.java",
+        "services/catalog-service/src/main/java/com/vellumhub/catalog_service/module/book/application/command/UpdateBookCommand.java",
+        "services/catalog-service/src/test/java/com/vellumhub/catalog_service/module/book/domain/handler/UpdateBookHandlerTest.java"
+      ],
+      "criterionIds": [
+        "A-01",
+        "A-02",
+        "A-03",
+        "A-04",
+        "A-05"
+      ],
+      "gateIds": [
+        "CAT-UNIT",
+        "CAT-ARCH",
+        "ENFORCER"
+      ]
+    },
+    {
+      "id": "HE-B",
+      "specificationPath": "tools/harness/evaluation/tasks/HE-B.md",
+      "scope": [
+        "services/catalog-service/src/main/java/com/vellumhub/catalog_service/module/book_list/application/use_case/list/GetBookListByIdUseCase.java",
+        "services/catalog-service/src/test/java/com/vellumhub/catalog_service/module/book_list/application/use_case/GetBookListByIdUseCaseTest.java"
+      ],
+      "criterionIds": [
+        "B-01",
+        "B-02",
+        "B-03",
+        "B-04"
+      ],
+      "gateIds": [
+        "LIST-UNIT",
+        "HTTP-SCOPE",
+        "CAT-ARCH",
+        "ENFORCER"
+      ]
+    },
+    {
+      "id": "HE-C",
+      "specificationPath": "tools/harness/evaluation/tasks/HE-C.md",
+      "scope": [
+        "services/recommendation-service/src/main/java/com/vellumhub/recommendation_service/module/book_event/application/use_case/ApplyBookEventUseCase.java",
+        "services/recommendation-service/src/test/java/com/vellumhub/recommendation_service/module/book_event/application/use_case/ApplyBookEventUseCaseTest.java",
+        "services/recommendation-service/src/test/java/com/vellumhub/recommendation_service/share/kafka/ConsumerIdempotencyDistributedTest.java"
+      ],
+      "criterionIds": [
+        "C-01",
+        "C-02",
+        "C-03",
+        "C-04",
+        "C-05"
+      ],
+      "gateIds": [
+        "REC-UNIT",
+        "REC-DISTRIBUTED",
+        "ENFORCER"
+      ]
+    }
+  ]
+}

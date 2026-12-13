@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "phase": "HE-02",
+  "baseSha": "892c9563e29ed5dd16b05157de1b749ec86115dc",
+  "paths": {
+    "protocol": "tools/harness/evaluation/README.md",
+    "catalog": "tools/harness/evaluation/task-catalog.json",
+    "specifications": [
+      "tools/harness/evaluation/tasks/HE-A.md",
+      "tools/harness/evaluation/tasks/HE-B.md",
+      "tools/harness/evaluation/tasks/HE-C.md"
+    ],
+    "baselineResults": "tools/harness/evaluation/baseline-results.json",
+    "coverage": "tools/harness/evaluation/gate-coverage.md",
+    "preflight": "tools/harness/evaluation/preflight.md"
+  },
+  "evaluatorBundleDigest": null,
+  "evaluatorBundleLocation": null,
+  "approvalStatus": "PENDING_HUMAN_REVIEW",
+  "completionStatus": "BLOCKED",
+  "nextPhaseReady": false,
+  "limitations": [
+    "No local Git checkout, Maven or Docker; dependencies not verified.",
+    "Existing CI metadata is historical; per-case logs/XML not inspected.",
+    "No fresh healthy/negative/benign controls executed; no empirical detection or escape claims.",
+    "Private evaluator bundle not created or frozen; approved storage and access isolation unverified.",
+    "Human approval and final PR CI/review pending."
+  ],
+  "operatorActions": [
+    "Review candidate specs and approve criteria; provide private access-controlled evaluator storage and isolated runner.",
+    "Execute fresh healthy gate commands on the pinned base and recover exact-SHA CI reports as supplementary evidence.",
+    "Create and freeze independent private oracles and controls; run negative and benign cases in isolated worktrees; preserve sanitized evidence.",
+    "Verify hash, review completed results and isolation before releasing #393."
+  ]
+}
