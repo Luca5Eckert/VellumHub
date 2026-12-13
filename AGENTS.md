@@ -18,6 +18,8 @@ Read the issue/PR, repository code and tests, relevant ADR, and existing .github
 - Before delivery: .agents/skills/backend-delivery-verification/SKILL.md
 - Architecture docs (C4, sequence, state diagrams): .agents/skills/architecture-diagrams/SKILL.md
 
+Keep active routes as top-level `- Topic: .agents/skills/<name>/SKILL.md` entries in this section. Skill frontmatter uses exactly `name` (matching its directory) and `description` (a single-line plain-text string starting with a letter; no YAML comments or special scalar syntax). Verify context changes with `python -m unittest discover -s tools/harness -p 'test_*.py' -v`. This checks structural integrity, not agent routing decisions or instruction adherence.
+
 Each skill has one owner topic; do not add overlapping supplements. Maintain skills with the skill-creator workflow: specific, trigger-rich descriptions, explained reasons instead of bare rules, and no overlapping skills.
 
 ## Validation and quality
