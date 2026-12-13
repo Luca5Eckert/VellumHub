@@ -1,6 +1,6 @@
 # Gate coverage and limits
 
-Base: 892c9563e29ed5dd16b05157de1b749ec86115dc. This is an inventory of observed source contracts, **not measured detection rates**. All fresh gate runs are BLOCKED in this session; historical job metadata is in preflight.md. No escapes or false positives have been measured.
+Base: 892c9563e29ed5dd16b05157de1b749ec86115dc. This is an inventory of observed source contracts, **not measured detection rates**. The healthy runs are recorded in baseline-results.json. Historical job metadata is in preflight.md. Escape and false-positive measurements are pending.
 
 | Gate | Applicable property | Boundary/limitation |
 |---|---|---|

@@ -14,4 +14,4 @@ This directory is the public, solution-free portion of HE-02 (#392). It is not t
 
 ## Current state
 
-Candidate corpus and commands only; checkout, fresh gate runs, controlled mutations, human approval, private bundle and isolation validation are blocked/pending. Historic CI job conclusions on the pinned SHA are recorded separately in preflight.md. This is not a completed baseline or permission to execute #393. No new runner/framework or application changes are introduced.
+The corpus is awaiting human approval. Fresh healthy runs and their observations are in baseline-results.json. The controlled experiments, private bundle and verification of evaluator isolation are pending. Historical CI job conclusions appear separately in preflight.md. HE-03 remains blocked.
