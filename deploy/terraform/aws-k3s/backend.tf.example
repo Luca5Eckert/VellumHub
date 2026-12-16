@@ -1,0 +1,7 @@
+# Rename to backend.tf locally after an authorized operator creates the bucket.
+terraform {
+  backend "s3" {
+    encrypt      = true
+    use_lockfile = true
+  }
+}
