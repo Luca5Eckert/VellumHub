@@ -18,3 +18,7 @@ Base: 892c9563e29ed5dd16b05157de1b749ec86115dc. This is an inventory of observed
 | DOCS / AFF-STATIC / AFF-REPORT | Documentation and evidence traceability | Compiler reports observed inputs, does not execute behavioral assertions by itself. |
 
 Exact commands, prerequisites, skip interpretation and run slots are in baseline-results.json. Code anchors at pinned base: UpdateBookHandlerTest; CatalogArchitectureFitnessTest; GetBookListByIdUseCaseTest; OAuthScopeBoundaryTest; ApplyBookEventUseCaseTest; ConsumerIdempotencyDistributedTest. Existing docs: docs/ARCHITECTURE_FITNESS_FUNCTIONS.md, docs/SECURITY_SCOPES_RBAC.md, docs/CONSUMER_IDEMPOTENCY.md, docs/DISTRIBUTED_TESTING.md. These public gates are not the private evaluator oracle. Potential limits above are not observed escapes.
+
+## Recovered healthy evidence
+
+[CI artifact replay](preflight.md#ci-artifact-replay) verifies the HE-C distributed anchor on the base and reproduces the two required behavioral AFF outcomes. It supplies positive coverage for redelivery, gaps and rollback. Full reactor and full distributed verification remain separate. Negative and benign samples are still absent for all three tasks. Detection, escape and false-positive rates are undefined.
