@@ -69,3 +69,28 @@ The focused distributed invocation exited 1 in 17 min 19 s. Surefire recorded on
 ## Cloud Reactor baseline
 
 The Maven Reactor exited 1 in 13 min 13 s. Catalog, Engagement and User completed successfully. Recommendation reported 302 tests, zero assertion failures and one initialization error. FlywayPostgresIntegrationTest could not start because Docker ran out of space extracting pgvector/pgvector:pg15. Gateway and Auth were skipped by the Reactor after that error. The Reactor is BLOCKED.
+
+## CI artifact replay
+
+On 2026-12-24, main [ae0528b](https://github.com/Luca5Eckert/VellumHub/commit/ae0528b29a5ec9d1777966f59a81412f32869123) differed from the pinned base only under tools/harness/evaluation. The experiment remains on 892c9563. A clean detached worktree on that revision passed 14 harness and 27 architecture tests with Python 3.12.16. This workspace has OpenJDK 21.0.13.1 and Maven 3.9.11 but no Docker CLI or managed socket.
+
+The [base run](https://github.com/Luca5Eckert/VellumHub/actions/runs/49056792206) retained four original distributed JUnit archives and both AFF reports. The replay checked each ZIP against its GitHub SHA-256 in [ci-artifacts.json](ci-artifacts.json), checked report provenance and regenerated the behavioral results with the base compiler. The following counts come directly from Surefire XML. No failures, errors or skipped cases appeared in these shards.
+
+| CI job | Artifact ID | Executed | Relevant observation |
+|---|---|---:|---|
+| [Catalog](https://github.com/Luca5Eckert/VellumHub/actions/runs/49056792206/job/150898704418) | 16651883211 | 21 | Distributed selection |
+| [Engagement](https://github.com/Luca5Eckert/VellumHub/actions/runs/49056792206/job/150898704460) | 16652465584 | 11 | Distributed selection |
+| [Recommendation](https://github.com/Luca5Eckert/VellumHub/actions/runs/49056792206/job/150898704441) | 16652256275 | 22 | 16 ConsumerIdempotencyDistributedTest cases |
+| [Cross-service](https://github.com/Luca5Eckert/VellumHub/actions/runs/49056792206/job/150898704415) | 16651333476 | 1 | CatalogToRecommendationE2ETest |
+
+The required Book methods each occurred once in ConsumerIdempotencyDistributedTest (16 tests, 12.391 s). Surefire reported the following individual durations.
+
+| Case | Seconds | Result |
+|---|---:|---|
+| failedBookProjectionRollsBackBothCheckpointAndProcessedEvent | 0.037 | PASS |
+| bookRedeliveryDoesNotRebuildVectorAndPersistsEventIdentity | 0.013 | PASS |
+| bookRevisionGapDoesNotAdvancePostgresCheckpoint | 0.011 | PASS |
+
+The [behavioral report](https://github.com/Luca5Eckert/VellumHub/actions/runs/49056792206/artifacts/16652680070) recorded 55 cases. Regeneration matched all 11 rule outcomes, including PASS for AFF-EVT-006 and AFF-EVT-007. The [reactor report](https://github.com/Luca5Eckert/VellumHub/actions/runs/49056792206/artifacts/16652077728) counted 844 cases, with two non-applicable skips reported for each structural rule. Original reactor XML was unavailable. No all-pass inference is made from that count.
+
+The original CI step duration covers the whole shard. Numeric exit codes were unavailable. The local replay duration covers artifact processing only. CI uses distributed tags, explicit exclusions and a selected cross-service class. It cannot establish full distributed-e2e verify, control sensitivity or private evaluator independence. The original Cloud BLOCKED rows remain unchanged.

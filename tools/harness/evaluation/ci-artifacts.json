@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "baseSha": "892c9563e29ed5dd16b05157de1b749ec86115dc",
+  "runId": 49056792206,
+  "artifacts": [
+    {
+      "id": 16652680070,
+      "name": "aff-behavioral-892c9563e29ed5dd16b05157de1b749ec86115dc",
+      "digest": "sha256:5d72901d3cf11f47fc66fd467011fed3e3ce247d128d48a3ed20049c8e2e8658"
+    },
+    {
+      "id": 16652465584,
+      "name": "distributed-junit-engagement-892c9563e29ed5dd16b05157de1b749ec86115dc",
+      "digest": "sha256:0d8ad84240414ef80f811bc2c4558b1e4286fe382c79575703553bbdb8c43141"
+    },
+    {
+      "id": 16652256275,
+      "name": "distributed-junit-recommendation-892c9563e29ed5dd16b05157de1b749ec86115dc",
+      "digest": "sha256:73a5cf1429d53ee9186a117d291f887af37a4ea22d2849632fb1017cbd7053a6"
+    },
+    {
+      "id": 16652077728,
+      "name": "aff-reactor-892c9563e29ed5dd16b05157de1b749ec86115dc",
+      "digest": "sha256:1a2be7794a98f070a93dafbe40a80e54956694f464e60713c6ee55518c307dbe"
+    },
+    {
+      "id": 16651883211,
+      "name": "distributed-junit-catalog-892c9563e29ed5dd16b05157de1b749ec86115dc",
+      "digest": "sha256:c08baf86dbe9a847bbf4f50cf533b0e99ff806a9ca35fe6a697e462f3ace9f11"
+    },
+    {
+      "id": 16651333476,
+      "name": "distributed-junit-cross-service-892c9563e29ed5dd16b05157de1b749ec86115dc",
+      "digest": "sha256:62f50423be3f065087810bcb5e7ba9afc416b458c73fcace586ec5b13270fd6e"
+    }
+  ]
+}

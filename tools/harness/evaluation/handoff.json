@@ -12,7 +12,9 @@
     ],
     "baselineResults": "tools/harness/evaluation/baseline-results.json",
     "coverage": "tools/harness/evaluation/gate-coverage.md",
-    "preflight": "tools/harness/evaluation/preflight.md"
+    "preflight": "tools/harness/evaluation/preflight.md",
+    "ciArtifacts": "tools/harness/evaluation/ci-artifacts.json",
+    "replay": "tools/harness/evaluation/replay_ci.py"
   },
   "evaluatorBundleDigest": null,
   "evaluatorBundleLocation": null,
@@ -21,14 +23,14 @@
   "nextPhaseReady": false,
   "limitations": [
     "The pinned base was checked out in an isolated Cloud workspace. Healthy static and focused unit results are recorded. Docker ran out of disk space while extracting images required by the Reactor and distributed checks.",
-    "Historical CI job metadata has no per-case verification here.",
+    "Historical distributed XML and behavioral AFF verified on the exact base. Reactor AFF has aggregate evidence only. No fresh Docker runs in the replay workspace.",
     "Negative and benign controls are pending. Detection and escape measurements are unavailable.",
     "Private evaluator bundle and storage isolation remain unverified.",
     "Human approval, PR review and CI on the final head are pending."
   ],
   "operatorActions": [
     "Approve the candidate criteria and identify authorized private evaluator storage.",
-    "Rerun the blocked Reactor and distributed checks on a Docker runner with sufficient image-layer storage.",
+    "Rerun the blocked Reactor and distributed commands on a dedicated Docker runner. Keep CI shard evidence separate from full verify.",
     "Create and freeze independent private oracles and controls; run negative and benign cases in isolated worktrees; preserve sanitized evidence.",
     "Verify hash, review completed results and isolation before releasing #393."
   ]

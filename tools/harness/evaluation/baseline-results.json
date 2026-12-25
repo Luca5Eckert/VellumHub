@@ -181,8 +181,14 @@
       "headSha": "892c9563e29ed5dd16b05157de1b749ec86115dc",
       "observedStepConclusion": "success",
       "durationMs": 135000,
-      "assertionStatus": "NOT_RUN",
-      "evidenceRef": "https://github.com/Luca5Eckert/VellumHub/actions/runs/49056792206/job/150898704441"
+      "assertionStatus": "PASS",
+      "evidenceRef": "https://github.com/Luca5Eckert/VellumHub/actions/runs/49056792206/job/150898704441",
+      "gateId": "REC-DISTRIBUTED",
+      "taskId": "HE-C",
+      "artifactId": 16652256275,
+      "observed": "22 executed, including 16 ConsumerIdempotencyDistributedTest cases. All three required Book methods passed once. No skips, failures or errors.",
+      "command": "bash tools/ci/retry_dependency_resolution.sh mvn -B -ntp -T 2 -Pdistributed-e2e -pl services/recommendation-service -am -Dgroups=distributed -DexcludedGroups=book-avro-e2e,preference-avro-e2e test",
+      "exitCode": null
     }
   ],
   "runs": [
@@ -875,6 +881,22 @@
       "durationMs": null,
       "evidenceRef": "tools/harness/evaluation/preflight.md",
       "failureClass": "prerequisite"
+    },
+    {
+      "taskId": "HE-C",
+      "gateId": "AFF-REPORT",
+      "controlKind": "healthy",
+      "baseSha": "892c9563e29ed5dd16b05157de1b749ec86115dc",
+      "scenarioSha": "892c9563e29ed5dd16b05157de1b749ec86115dc",
+      "source": "CI artifact replay, Python 3.12.16, run 49056792206",
+      "expected": "Reproduce AFF-EVT-006 and AFF-EVT-007 using the pinned CI XML",
+      "observed": "Six digests verified. All 55 distributed cases passed without skips. All behavioral AFF statuses match. AFF-EVT-006 and AFF-EVT-007 passed.",
+      "status": "PASS",
+      "command": "python tools/harness/evaluation/replay_ci.py /tmp ../reports",
+      "exitCode": 0,
+      "durationMs": 115,
+      "evidenceRef": "tools/harness/evaluation/preflight.md#ci-artifact-replay",
+      "failureClass": null
     }
   ]
 }

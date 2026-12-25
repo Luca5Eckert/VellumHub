@@ -15,3 +15,22 @@ This directory is the public, solution-free portion of HE-02 (#392). It is not t
 ## Current state
 
 The corpus is awaiting human approval. Fresh healthy runs and their observations are in baseline-results.json. The controlled experiments, private bundle and verification of evaluator isolation are pending. Historical CI job conclusions appear separately in preflight.md. HE-03 remains blocked.
+
+## Verify the historical CI evidence
+
+Use Python 3.12, Git and an authenticated GitHub CLI with Actions read access. Work from the PR checkout, with a separate clean base worktree. Use a private temporary directory for raw reports. Only the sanitized counts belong in the public handoff.
+
+```bash
+set -eu
+ev=tools/harness/evaluation
+tmp=$(mktemp -d)
+git worktree add --detach "$tmp/base" 892c9563e29ed5dd16b05157de1b749ec86115dc
+python -c 'import json,sys; print(*(a["id"] for a in json.load(open(sys.argv[1]))["artifacts"]), sep="\n")' "$ev/ci-artifacts.json" > "$tmp/ids"
+while read -r id; do
+  gh api "repos/Luca5Eckert/VellumHub/actions/artifacts/$id/zip" > "$tmp/$id.zip"
+done < "$tmp/ids"
+python "$ev/replay_ci.py" "$tmp" "$tmp/base"
+git worktree remove "$tmp/base"
+```
+
+Delete the temporary ZIPs and ID list after verification per runner retention policy. If downloads expire, use authorized retained copies with matching digests. Missing artifacts block replay. A new workflow run needs its own manifest. See [the replay record](preflight.md#ci-artifact-replay). The original inventory describes the Cloud run. The additional AFF-REPORT row records a separate offline replay.
