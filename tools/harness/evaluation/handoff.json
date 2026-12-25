@@ -14,24 +14,23 @@
     "coverage": "tools/harness/evaluation/gate-coverage.md",
     "preflight": "tools/harness/evaluation/preflight.md",
     "ciArtifacts": "tools/harness/evaluation/ci-artifacts.json",
-    "replay": "tools/harness/evaluation/replay_ci.py"
+    "replay": "tools/harness/evaluation/replay_ci.py",
+    "controlEvidence": "tools/harness/evaluation/control-evidence.md"
   },
-  "evaluatorBundleDigest": null,
-  "evaluatorBundleLocation": null,
+  "evaluatorBundleDigest": "sha256:a3d6cc8939bd727e8fe9837bf549ec85d75311919419a9111e4362bf5ba76236",
+  "evaluatorBundleLocation": "Coordinator My Drive / VellumHub HE-02 — Avaliador privado 892c9563 / HE02-892c9563-candidate.zip",
   "approvalStatus": "PENDING_HUMAN_REVIEW",
   "completionStatus": "BLOCKED",
   "nextPhaseReady": false,
   "limitations": [
-    "The pinned base was checked out in an isolated Cloud workspace. Healthy static and focused unit results are recorded. Docker ran out of disk space while extracting images required by the Reactor and distributed checks.",
-    "Historical distributed XML and behavioral AFF verified on the exact base. Reactor AFF has aggregate evidence only. No fresh Docker runs in the replay workspace.",
-    "Negative and benign controls are pending. Detection and escape measurements are unavailable.",
-    "Private evaluator bundle and storage isolation remain unverified.",
-    "Human approval, PR review and CI on the final head are pending."
+    "Human acceptance of the task criteria is pending. This is a provisional sensitivity pilot, not a frozen agent evaluation.",
+    "No Docker runtime in the pilot. Historical healthy CI covers the selected distributed cases only. Distributed controls and full pinned reactor verification remain outstanding.",
+    "Owner-only storage verified. Future session isolation and independent review remain unverified. No HE-03 sessions authorized by this report."
   ],
   "operatorActions": [
-    "Approve the candidate criteria and identify authorized private evaluator storage.",
-    "Rerun the blocked Reactor and distributed commands on a dedicated Docker runner. Keep CI shard evidence separate from full verify.",
-    "Create and freeze independent private oracles and controls; run negative and benign cases in isolated worktrees; preserve sanitized evidence.",
-    "Verify hash, review completed results and isolation before releasing #393."
-  ]
+    "Obtain explicit acceptance and review the candidate instruments. Recheck or repeat the pilot if criteria change.",
+    "On isolated Docker runners complete the pinned reactor and distributed commands, then compare the HE-C variants following the private README.",
+    "Verify the digest and isolate agent snapshots from coordinator storage, Git history and evaluation material before releasing HE-03."
+  ],
+  "bundleStatus": "CANDIDATE_OWNER_ONLY"
 }

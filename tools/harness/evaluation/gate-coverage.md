@@ -1,6 +1,6 @@
 # Gate coverage and limits
 
-Base: 892c9563e29ed5dd16b05157de1b749ec86115dc. This is an inventory of observed source contracts, **not measured detection rates**. The healthy runs are recorded in baseline-results.json. Historical job metadata is in preflight.md. Escape and false-positive measurements are pending.
+Base: 892c9563e29ed5dd16b05157de1b749ec86115dc. This is an inventory of observed source contracts, **not measured detection rates**. The healthy runs are recorded in baseline-results.json. Historical job metadata is in preflight.md. See the [candidate pilot](control-evidence.md) for the measured sample.
 
 | Gate | Applicable property | Boundary/limitation |
 |---|---|---|
@@ -21,4 +21,14 @@ Exact commands, prerequisites, skip interpretation and run slots are in baseline
 
 ## Recovered healthy evidence
 
-[CI artifact replay](preflight.md#ci-artifact-replay) verifies the HE-C distributed anchor on the base and reproduces the two required behavioral AFF outcomes. It supplies positive coverage for redelivery, gaps and rollback. Full reactor and full distributed verification remain separate. Negative and benign samples are still absent for all three tasks. Detection, escape and false-positive rates are undefined.
+[CI artifact replay](preflight.md#ci-artifact-replay) verifies the HE-C distributed anchor on the base and reproduces the two required behavioral AFF outcomes. It supplies positive coverage for redelivery, gaps and rollback. Full reactor and full distributed verification remain separate. Distributed controls still require an isolated Docker runner.
+
+## Candidate sensitivity pilot
+
+| Scenario | Rejecting gate | Failed assertions in existing suites | What the other checks established |
+|---|---|---:|---|
+| HE-A | CAT-ARCH | 1 | The six functional update cases passed. They did not enforce the dependency boundary. |
+| HE-B | LIST-UNIT | 1 | All 41 HTTP scope tests passed even though the use case allowed a forbidden read. Keep ownership coverage separate. |
+| HE-C | REC-UNIT | 3 | The unit suite compared the supplied checkpoint revision on baseline, cover-only update and deletion. Database state was outside this check. |
+
+All three defective variants were detected by their intended gates. None escaped the combined focused selection. Three benign variants passed without false positives. Separate private checks agreed on every observed comparison. The sample contains one violation per scenario. These results say nothing about other possible defects or the sensitivity of the blocked distributed suite.
