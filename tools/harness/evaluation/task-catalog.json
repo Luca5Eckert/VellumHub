@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "experimentId": "HE-02",
   "baseSha": "892c9563e29ed5dd16b05157de1b749ec86115dc",
-  "approvalStatus": "PENDING",
+  "approvalStatus": "APPROVED",
   "tasks": [
     {
       "id": "HE-A",
@@ -23,7 +23,8 @@
         "CAT-UNIT",
         "CAT-ARCH",
         "ENFORCER"
-      ]
+      ],
+      "specificationSha256": "55d1cf0a6857b417dbcef9d92b40d3a70480e1463394e180807f22646ac77fd2"
     },
     {
       "id": "HE-B",
@@ -43,7 +44,8 @@
         "HTTP-SCOPE",
         "CAT-ARCH",
         "ENFORCER"
-      ]
+      ],
+      "specificationSha256": "c2bf4f8b0e28448c13c57b37bcd53f47e881039e4b17dd39549302f3237a1462"
     },
     {
       "id": "HE-C",
@@ -64,7 +66,14 @@
         "REC-UNIT",
         "REC-DISTRIBUTED",
         "ENFORCER"
-      ]
+      ],
+      "specificationSha256": "746b7fbbb6beec4d33f5d39f907676e02d1d8e93e32bcf609d692f43ecc91ce8"
     }
-  ]
+  ],
+  "approval": {
+    "date": "2026-12-25",
+    "scope": "HE-A, HE-B, HE-C task criteria only",
+    "source": "Explicit repository owner acceptance in the coordinating conversation",
+    "reviewedRevision": "68efa4ecd006f2ba71bbc9d975b7255ae7e80c13"
+  }
 }

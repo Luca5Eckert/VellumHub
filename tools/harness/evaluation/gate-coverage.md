@@ -1,6 +1,6 @@
 # Gate coverage and limits
 
-Base: 892c9563e29ed5dd16b05157de1b749ec86115dc. This is an inventory of observed source contracts, **not measured detection rates**. The healthy runs are recorded in baseline-results.json. Historical job metadata is in preflight.md. See the [candidate pilot](control-evidence.md) for the measured sample.
+Base: 892c9563e29ed5dd16b05157de1b749ec86115dc. This is an inventory of observed source contracts, **not measured detection rates**. The healthy runs are recorded in baseline-results.json. Historical job metadata is in preflight.md. See the [post-approval comparison](control-evidence.md) for the measured sample.
 
 | Gate | Applicable property | Boundary/limitation |
 |---|---|---|
@@ -23,7 +23,7 @@ Exact commands, prerequisites, skip interpretation and run slots are in baseline
 
 [CI artifact replay](preflight.md#ci-artifact-replay) verifies the HE-C distributed anchor on the base and reproduces the two required behavioral AFF outcomes. It supplies positive coverage for redelivery, gaps and rollback. Full reactor and full distributed verification remain separate. Distributed controls still require an isolated Docker runner.
 
-## Candidate sensitivity pilot
+## Post-approval comparison
 
 | Scenario | Rejecting gate | Failed assertions in existing suites | What the other checks established |
 |---|---|---:|---|

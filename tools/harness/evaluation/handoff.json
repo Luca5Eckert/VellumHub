@@ -19,18 +19,16 @@
   },
   "evaluatorBundleDigest": "sha256:a3d6cc8939bd727e8fe9837bf549ec85d75311919419a9111e4362bf5ba76236",
   "evaluatorBundleLocation": "Coordinator My Drive / VellumHub HE-02 — Avaliador privado 892c9563 / HE02-892c9563-candidate.zip",
-  "approvalStatus": "PENDING_HUMAN_REVIEW",
+  "approvalStatus": "APPROVED",
   "completionStatus": "BLOCKED",
   "nextPhaseReady": false,
   "limitations": [
-    "Human acceptance of the task criteria is pending. This is a provisional sensitivity pilot, not a frozen agent evaluation.",
-    "No Docker runtime in the pilot. Historical healthy CI covers the selected distributed cases only. Distributed controls and full pinned reactor verification remain outstanding.",
-    "Owner-only storage verified. Future session isolation and independent review remain unverified. No HE-03 sessions authorized by this report."
+    "No Docker daemon on the coordinator runner. Historical CI covers healthy distributed cases only. Distributed controls and full verification on the pinned base remain unconfirmed.",
+    "No HE-03 agent sessions have run. Verify isolation before providing a task. PR review is separate from task approval."
   ],
   "operatorActions": [
-    "Obtain explicit acceptance and review the candidate instruments. Recheck or repeat the pilot if criteria change.",
     "On isolated Docker runners complete the pinned reactor and distributed commands, then compare the HE-C variants following the private README.",
     "Verify the digest and isolate agent snapshots from coordinator storage, Git history and evaluation material before releasing HE-03."
   ],
-  "bundleStatus": "CANDIDATE_OWNER_ONLY"
+  "bundleStatus": "FROZEN_OWNER_ONLY"
 }
