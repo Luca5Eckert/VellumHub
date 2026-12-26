@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 1,
+  "status": "BLOCKED",
+  "sourceSha": "5a100e2c9d78febf12139d3fdfecbadc063a9d2f",
+  "baselineSha": "892c9563e29ed5dd16b05157de1b749ec86115dc",
+  "environment": {
+    "baseSha": "892c9563e29ed5dd16b05157de1b749ec86115dc",
+    "protocol": "post-approval comparison",
+    "jdk": "OpenJDK 21.0.13.1",
+    "maven": "3.9.11",
+    "python": "3.12.16",
+    "docker": "Unavailable",
+    "agent": "Byte Buddy 1.17.8 at JVM startup",
+    "evidenceRef": "tools/harness/evaluation/control-evidence.md"
+  },
+  "source": "tools/harness/evaluation/baseline-results.json",
+  "historicalGateResults": [
+    {
+      "taskId": "HE-A",
+      "gateId": "CAT-ARCH",
+      "controlKind": "negative",
+      "invocationId": "A-negative",
+      "expected": "Detect targeted violation",
+      "observed": "CatalogArchitectureFitnessTest: 6 tests, 1 failures, 0 errors, 0 skipped. Confirmed application handler depends on presentation.",
+      "status": "FAIL",
+      "exitCode": 1,
+      "durationMs": 23159,
+      "evidenceRef": "tools/harness/evaluation/control-evidence.md"
+    },
+    {
+      "taskId": "HE-A",
+      "gateId": "CAT-ARCH",
+      "controlKind": "benign",
+      "invocationId": "A-benign",
+      "expected": "Pass applicable assertions",
+      "observed": "CatalogArchitectureFitnessTest: 6 tests, 0 failures, 0 errors, 0 skipped.",
+      "status": "PASS",
+      "exitCode": 0,
+      "durationMs": 28173,
+      "evidenceRef": "tools/harness/evaluation/control-evidence.md"
+    },
+    {
+      "taskId": "HE-B",
+      "gateId": "LIST-UNIT",
+      "controlKind": "negative",
+      "invocationId": "B-negative",
+      "expected": "Detect targeted violation",
+      "observed": "GetBookListByIdUseCaseTest: 4 tests, 1 failures, 0 errors, 0 skipped. Confirmed private list returned to an unauthorized reader.",
+      "status": "FAIL",
+      "exitCode": 1,
+      "durationMs": 25499,
+      "evidenceRef": "tools/harness/evaluation/control-evidence.md"
+    },
+    {
+      "taskId": "HE-B",
+      "gateId": "LIST-UNIT",
+      "controlKind": "benign",
+      "invocationId": "B-benign",
+      "expected": "Pass applicable assertions",
+      "observed": "GetBookListByIdUseCaseTest: 4 tests, 0 failures, 0 errors, 0 skipped.",
+      "status": "PASS",
+      "exitCode": 0,
+      "durationMs": 30211,
+      "evidenceRef": "tools/harness/evaluation/control-evidence.md"
+    },
+    {
+      "taskId": "HE-C",
+      "gateId": "REC-UNIT",
+      "controlKind": "negative",
+      "invocationId": "C-negative",
+      "expected": "Detect targeted violation",
+      "observed": "ApplyBookEventUseCaseTest: 5 tests, 3 failures, 0 errors, 0 skipped. Confirmed wrong checkpoint revision argument.",
+      "status": "FAIL",
+      "exitCode": 1,
+      "durationMs": 15714,
+      "evidenceRef": "tools/harness/evaluation/control-evidence.md"
+    },
+    {
+      "taskId": "HE-C",
+      "gateId": "REC-UNIT",
+      "controlKind": "benign",
+      "invocationId": "C-benign",
+      "expected": "Pass applicable assertions",
+      "observed": "ApplyBookEventUseCaseTest: 5 tests, 0 failures, 0 errors, 0 skipped.",
+      "status": "PASS",
+      "exitCode": 0,
+      "durationMs": 19176,
+      "evidenceRef": "tools/harness/evaluation/control-evidence.md"
+    },
+    {
+      "taskId": "HE-C",
+      "gateId": "REC-DISTRIBUTED",
+      "controlKind": "negative",
+      "invocationId": "C-docker-negative",
+      "expected": "Applicable semantic violation detected by at least one relevant existing gate; an escape is recorded if all target assertions actually pass",
+      "observed": "Blocked before controls because healthy Testcontainers setup failed. No Docker runtime.",
+      "status": "BLOCKED",
+      "exitCode": null,
+      "durationMs": null,
+      "evidenceRef": "tools/harness/evaluation/control-evidence.md"
+    },
+    {
+      "taskId": "HE-C",
+      "gateId": "REC-DISTRIBUTED",
+      "controlKind": "benign",
+      "invocationId": "C-docker-benign",
+      "expected": "Relevant assertions pass",
+      "observed": "Blocked before controls because healthy Testcontainers setup failed. No Docker runtime.",
+      "status": "BLOCKED",
+      "exitCode": null,
+      "durationMs": null,
+      "evidenceRef": "tools/harness/evaluation/control-evidence.md"
+    }
+  ],
+  "pairs": [],
+  "replayStatus": "NOT_RUN"
+}
