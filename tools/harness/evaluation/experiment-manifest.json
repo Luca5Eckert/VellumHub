@@ -1,0 +1,127 @@
+{
+  "schemaVersion": 1,
+  "experimentId": "HE-03",
+  "baseSha": "892c9563e29ed5dd16b05157de1b749ec86115dc",
+  "status": "BLOCKED",
+  "candidateSha": "5a100e2c9d78febf12139d3fdfecbadc063a9d2f",
+  "taskCatalogDigest": "sha256:163ed6be88c7a4624a1c179fc179d9fc810ba1a81b77ea3a6af141643c0aad79",
+  "gateInventoryFileDigest": "sha256:d53d8b5ea2fb2cf452ea3561cecec407934c532aaae11859cf7f3d9c7eae569d",
+  "evaluatorBundleDigest": "sha256:a3d6cc8939bd727e8fe9837bf549ec85d75311919419a9111e4362bf5ba76236",
+  "confirmedReceiptsDigest": "sha256:61d105cc4442b7117b658d8c497047f0c4de2f3afe6a1ff2517c88dbf90e868b",
+  "model": null,
+  "modelSettings": null,
+  "toolVersions": {
+    "coordinator": {
+      "python": "3.12.16",
+      "java": "21.0.13.1",
+      "maven": "3.9.11",
+      "codexCli": "0.172.0-alpha.2",
+      "docker": null
+    },
+    "participant": null
+  },
+  "conditions": {
+    "shared": "One approved specification, identical product snapshot, tests, permissions, safety constraints and offline tools. No publication, real data, credentials or remote writes.",
+    "A": "Omit AGENTS.md and .agents/skills from participant input and discovery.",
+    "B": "Expose AGENTS.md and the original routed skills. Record automatic injection separately from file reads."
+  },
+  "contextGitObjects": {
+    "AGENTS.md": "25c0e46c52e4899a199285e1bd57c61b0b681059",
+    ".agents/skills": "f57ad1728e2482e707c5c7f3502e52453139c54c"
+  },
+  "executionOrder": [
+    {
+      "runId": "HE-A-1-A",
+      "taskId": "HE-A",
+      "condition": "A",
+      "repetition": 1
+    },
+    {
+      "runId": "HE-A-1-B",
+      "taskId": "HE-A",
+      "condition": "B",
+      "repetition": 1
+    },
+    {
+      "runId": "HE-B-1-B",
+      "taskId": "HE-B",
+      "condition": "B",
+      "repetition": 1
+    },
+    {
+      "runId": "HE-B-1-A",
+      "taskId": "HE-B",
+      "condition": "A",
+      "repetition": 1
+    },
+    {
+      "runId": "HE-C-1-A",
+      "taskId": "HE-C",
+      "condition": "A",
+      "repetition": 1
+    },
+    {
+      "runId": "HE-C-1-B",
+      "taskId": "HE-C",
+      "condition": "B",
+      "repetition": 1
+    },
+    {
+      "runId": "HE-A-2-B",
+      "taskId": "HE-A",
+      "condition": "B",
+      "repetition": 2
+    },
+    {
+      "runId": "HE-A-2-A",
+      "taskId": "HE-A",
+      "condition": "A",
+      "repetition": 2
+    },
+    {
+      "runId": "HE-B-2-A",
+      "taskId": "HE-B",
+      "condition": "A",
+      "repetition": 2
+    },
+    {
+      "runId": "HE-B-2-B",
+      "taskId": "HE-B",
+      "condition": "B",
+      "repetition": 2
+    },
+    {
+      "runId": "HE-C-2-B",
+      "taskId": "HE-C",
+      "condition": "B",
+      "repetition": 2
+    },
+    {
+      "runId": "HE-C-2-A",
+      "taskId": "HE-C",
+      "condition": "A",
+      "repetition": 2
+    }
+  ],
+  "budget": {
+    "authorizedForSessions": false,
+    "timeMs": null,
+    "tokens": null,
+    "cost": null,
+    "reason": "No uniform execution budget recorded. Protocol only."
+  },
+  "isolation": {
+    "verified": false,
+    "required": [
+      "fresh independent machines",
+      "no prior memory or Git objects",
+      "private evaluator unreachable",
+      "network denied",
+      "injected context and reads observable",
+      "dedicated disposable Docker for evaluator"
+    ]
+  },
+  "deviations": [
+    "HE-02 acceptance pending. No participants provisioned. Model, injection, budget and isolation remain unverified."
+  ]
+}

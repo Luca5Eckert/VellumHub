@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "experimentId": "HE-03",
+  "baseSha": "892c9563e29ed5dd16b05157de1b749ec86115dc",
+  "status": "BLOCKED",
+  "plannedCount": 12,
+  "runs": [],
+  "reason": "No first-pass or corrective sessions started. Only planned slots exist in experiment-manifest.json. No outcomes or resource usage observed."
+}

@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "experimentId": "HE-03",
+  "phase": "HE-03",
+  "baseSha": "892c9563e29ed5dd16b05157de1b749ec86115dc",
+  "completionStatus": "BLOCKED",
+  "approvalStatus": "PENDING",
+  "nextPhaseReady": false,
+  "conditionsComparable": null,
+  "limitations": [
+    "HE-02 incomplete",
+    "No isolated A/B runs or approved session limits",
+    "No evidence to select a gap for HE-04"
+  ],
+  "artifacts": [
+    {
+      "path": "tools/harness/evaluation/skills-audit.md",
+      "digest": "sha256:1c7e0573d51572133cc34199ba6abd46ec5b2ed6d72e4dfbad1eefb9a2497605"
+    },
+    {
+      "path": "tools/harness/evaluation/experiment-manifest.json",
+      "digest": "sha256:9354331076fa3354426b7414e41c14b2e5a7d9deb0f48627e48cd9baac51f2f3"
+    },
+    {
+      "path": "tools/harness/evaluation/experiment-results.json",
+      "digest": "sha256:950fe0a3e096de7e8f53593b20e514049f93983217910bac10649981767b9eed"
+    },
+    {
+      "path": "tools/harness/evaluation/context-evaluation.md",
+      "digest": "sha256:24775ec98e3b83757c9f2f042975d315e267c051913c0205383d4c77e609dc56"
+    },
+    {
+      "path": "tools/harness/evaluation/regression-gaps.json",
+      "digest": "sha256:cb8c2f04563ae55430b8658d4b40c3178e09e72626d434b48a3dbb3b5db48671"
+    }
+  ],
+  "ci": "See the draft PR for head-specific validation. CI does not execute the evaluation."
+}
