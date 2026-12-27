@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "decision": "BLOCKED",
+  "baselineSha": "892c9563e29ed5dd16b05157de1b749ec86115dc",
+  "reviewedMainSha": "50dd2c78dac8bf35cb5d04b91cb6caa29a45d727",
+  "interventions": [],
+  "rationale": "No accepted HE-03 gap IDs. All three HE-02 focused negatives were detected. Distributed comparisons remain blocked.",
+  "rollbackPlan": "No behavioral change to revert. Reassess after both handoffs are accepted."
+}

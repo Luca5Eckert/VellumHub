@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "phase": "HE-04",
+  "status": "BLOCKED",
+  "readyForReconciliation": false,
+  "reviewedMainSha": "50dd2c78dac8bf35cb5d04b91cb6caa29a45d727",
+  "he02": {
+    "issue": 392,
+    "pr": 397,
+    "sha": "5a100e2c9d78febf12139d3fdfecbadc063a9d2f",
+    "baselineSha": "892c9563e29ed5dd16b05157de1b749ec86115dc",
+    "sha256": {
+      "task-catalog.json": "163ed6be88c7a4624a1c179fc179d9fc810ba1a81b77ea3a6af141643c0aad79",
+      "baseline-results.json": "d53d8b5ea2fb2cf452ea3561cecec407934c532aaae11859cf7f3d9c7eae569d",
+      "handoff.json": "5d91ce1b333e0bce340d079e710db2c57441197286a5d432ff30e9e2e9a5c2c2",
+      "gate-coverage.md": "3e7d7284f8532490705f958cba4d9081cf59c98d3587d3ef67a86664490ef64f",
+      "control-evidence.md": "8d645f1e5cac9023f02eff538ff55dea70b383372e672b1ee9b128759e5b1d78"
+    },
+    "validationRun": "https://github.com/Luca5Eckert/VellumHub/actions/runs/51831595626"
+  },
+  "he03": {
+    "issue": 393,
+    "sha": null,
+    "missing": [
+      "skills-audit.md",
+      "experiment-manifest.json",
+      "experiment-results.json",
+      "context-evaluation.md",
+      "regression-gaps.json",
+      "handoff-he03.json"
+    ]
+  },
+  "sha256": {
+    "interventions.json": "9c98c70c1b65f8b303b1043788ebf4ed13a1bfc03b96abc9f88491747eb87847",
+    "before-after-results.json": "aeb6a0f2be0c45b0a12dc4546dbf70e86ffb86546566746feb7e4acd2f69ad5e",
+    "before-after-report.md": "fbb8f29aae8d3ed5b3e82a77db084a0a2c9cf5ff177842da100190b35618b556"
+  },
+  "ci": {
+    "statusAtCommit": "NOT_RUN",
+    "reference": "See draft PR for exact head and run links. HE-02 runs do not validate this revision."
+  }
+}
