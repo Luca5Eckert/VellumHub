@@ -36,3 +36,31 @@ git worktree remove "$tmp/base"
 ```
 
 Delete the temporary ZIPs and ID list after verification per runner retention policy. If downloads expire, use authorized retained copies with matching digests. Missing artifacts block replay. A new workflow run needs its own manifest. See [the replay record](preflight.md#ci-artifact-replay). The original inventory describes the Cloud run. The additional AFF-REPORT row records a separate offline replay.
+
+## Portable HE-C runner for the coordinator
+
+Run from the root of the evaluation checkout on three **disposable Linux VMs**. Use a fresh machine per command below, with the same system image, local Docker socket at `/var/run/docker.sock`, no existing containers or volumes, and sufficient space for all images and writable layers together. Prefer overlay2 over VFS. Keep all input and output paths in owner-only storage outside every checkout. Never mount this storage on a participant machine. Use trusted private transport for receipts and independently verify the VM identities. Daemon IDs catch accidental reuse but cannot prove machine isolation.
+
+Prepare each VM before measuring. Install the same JDK 21 and Maven 3.9.11, follow the private README for the startup agent, and warm Maven on a separate clean checkout of the frozen base. Preload the exact images below. If a pull fails, provision more storage before running. Do not substitute a smaller image or disable Ryuk.
+
+```sh
+docker pull confluentinc/cp-kafka:7.5.0
+docker pull pgvector/pgvector:pg15
+docker pull testcontainers/ryuk:0.12.0
+python -m tools.harness.evaluation.distributed "$BUNDLE" verify
+```
+
+Set BUNDLE to the authorized archive and PRIVATE to an existing private directory. Each output directory must be new. Transfer the preceding receipt files into the same relative paths before each subsequent command. Never transfer containers, worktrees or data volumes.
+
+```sh
+# VM 1
+python -m tools.harness.evaluation.distributed "$BUNDLE" healthy --output "$PRIVATE/healthy"
+# VM 2, after inspecting the healthy XML
+python -m tools.harness.evaluation.distributed "$BUNDLE" negative --output "$PRIVATE/negative" \
+  --prior "$PRIVATE/healthy/receipt.json"
+# VM 3, after inspecting the negative XML
+python -m tools.harness.evaluation.distributed "$BUNDLE" benign --output "$PRIVATE/benign" \
+  --prior "$PRIVATE/healthy/receipt.json" "$PRIVATE/negative/receipt.json"
+```
+
+The runner uses the offline post-approval REC-DISTRIBUTED command in the frozen inventory. It creates a clean temporary clone and selects any patch by the inventory digest. It stores the Maven log, available suite XML and receipt privately. A preflight exception means BLOCKED even if no receipt could be written. The negative step always exits nonzero for manual review. PASS on that variant indicates a possible escape. FAIL only records an observed test failure. Inspect the failed assertion, independent probe, actual container startup and rollback before classifying detection. Review all three receipts against the original XML. A receipt is unsigned and must come from a trusted coordinator. Full reactor checks and participant isolation remain separate acceptance requirements.
