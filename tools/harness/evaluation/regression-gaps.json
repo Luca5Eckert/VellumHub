@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "experimentId": "HE-03",
+  "baseSha": "892c9563e29ed5dd16b05157de1b749ec86115dc",
+  "status": "BLOCKED",
+  "gaps": [],
+  "reason": "No agent comparisons. Incomplete distributed controls preclude a final decision."
+}
