@@ -33,12 +33,13 @@ h1:focus { outline: none; }
 .button { padding: 0 20px; border: 1px solid transparent; }
 .primary { background: var(--accent); color: var(--on-accent); }
 .secondary { background: var(--surface); color: var(--ink); border-color: var(--line); }
+.danger { background: var(--danger); color: var(--on-danger); }
 .text-button { color: var(--link); padding: 0 8px; }
 .icon-button { min-width: var(--control); padding-inline: 6px; flex: none; }
 .button:disabled { background: var(--track); color: var(--muted); border-color: transparent; }
 .text-button:disabled { opacity: .65; }
 .primary:not(:disabled):hover { background: var(--accent-hover); }
-.secondary:not(:disabled):hover, .text-button:not(:disabled):hover, .icon-button:hover { filter: brightness(.92); }
+.secondary:not(:disabled):hover, .danger:not(:disabled):hover, .text-button:not(:disabled):hover, .icon-button:hover { filter: brightness(.92); }
 .error { color: var(--danger); margin-top: 12px; }
 .muted { color: var(--muted); }
 .confirmation { color: var(--link); margin-block: 10px; }

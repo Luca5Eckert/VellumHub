@@ -288,7 +288,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
   }
 }
 
-for (const id of ['logo--default', 'logo--on-brand', 'booklink--one-genre', 'booklink--long-title', 'loader--default']) {
+for (const id of ['button--danger', 'logo--default', 'logo--on-brand', 'booklink--one-genre', 'booklink--long-title', 'loader--default']) {
   test(`Storybook ${id} passes accessibility audit`, async ({ page }) => {
     await openStory(page, id)
     // BookLink has an h3 because it lives under the dialog's h2, which the story does not render.
@@ -322,5 +322,22 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Ver livro' }).click()
     await expect(page.locator('.reading-card').getByRole('alert')).toBeVisible()
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  })
+}
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`deleting a reading uses the destructive button in ${colorScheme} mode`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme })
+    await openLibrary(page, { saved: ['Science Fiction', 'Fantasy', 'Horror'] })
+    await page.route('**/readings', route => route.fulfill({ json: [
+      { id: 'reading-1', readingNumber: 1, status: 'COMPLETED', currentPage: 400, pageCount: 400, targetEndDate: null },
+    ] }))
+    await page.getByRole('button', { name: 'Ver livro' }).click()
+    await page.getByRole('button', { name: 'Excluir 1ª leitura' }).click()
+    const confirm = page.getByRole('dialog').getByRole('button', { name: 'Excluir leitura' })
+    await expect(confirm).toHaveClass(/\bdanger\b/)
+    expect((await new AxeBuilder({ page }).include('dialog').analyze()).violations).toEqual([])
+    await confirm.hover()
+    expect((await new AxeBuilder({ page }).include('dialog').analyze()).violations).toEqual([])
   })
 }

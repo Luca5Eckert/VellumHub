@@ -22,7 +22,7 @@ O símbolo é um V feito de dois livros: o lido e o sugerido. A gota onde eles s
 - `canvas` é o fundo da página, `surface` o de campos e diálogos, `subtle` o de áreas de apoio, `track` o de trilhos e divisórias e `raised` o de camadas elevadas.
 - `ink` é o texto principal e `muted` o de apoio. `line` é a borda discreta e `strong` a borda de campos.
 - `accent` e `accent-hover` são o preenchimento da ação principal, com texto em `on-accent`. `link` é texto e ícone interativo ou selecionado, `cover` é o fundo da seleção e `focus` o contorno de foco.
-- `danger` indica erro ou destruição e mantém contraste de 4,5:1 também sobre `subtle` e `track`. `on-danger` é o texto do botão destrutivo.
+- `danger` indica erro ou destruição e mantém contraste de 4,5:1 também sobre `subtle` e `track`. `on-danger` é o texto do botão destrutivo, `Button` com `variant="danger"`. Use-o só para confirmar uma ação que apaga dados.
 - `you` é o livro lido, `next` o livro sugerido e `reason` a gota do motivo. Use os três só no símbolo.
 - `brand` é o fundo onde a marca fala, com `on-brand` no texto, `on-brand-muted` no texto de apoio e `next-on-brand` no livro sugerido.
 - `star` é a nota. `overlay` cobre a página atrás de um diálogo.
