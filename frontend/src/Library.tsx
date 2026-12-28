@@ -6,7 +6,7 @@ import { Button } from './Button'
 import { Mark } from './Mark'
 import { Onboarding } from './Onboarding'
 import { ReadOnboarding } from './ReadOnboarding'
-import { Cover, Dialog, genreLabel, Logo, Retry, ScreenHeading, ThemeButton } from './ui'
+import { BookLink, Cover, Dialog, genreLabel, Logo, Retry, ScreenHeading, ThemeButton } from './ui'
 
 const tabs = [
   { id: 'home', label: 'Início', icon: House },
@@ -298,8 +298,8 @@ export function Library({ token, userId, name, dark, toggleTheme, signOut }: Pro
     </main>
 
     {reason && <Dialog title="Por que este livro?" onClose={() => setReason(undefined)}>
-      <div className="dialog-book"><Cover book={reason} /><div><strong>{reason.title}</strong><p className="muted">{reason.author}</p></div></div>
-      {matchingGenres.length > 0 && <p><strong>Gêneros em comum</strong><br />{matchingGenres.map(genreLabel).join(', ')}</p>}
+      {matchingGenres.length > 0 ? <BookLink book={reason} genres={matchingGenres} />
+        : <div className="dialog-book"><Cover book={reason} /><div><strong>{reason.title}</strong><p className="muted">{reason.author}</p></div></div>}
       <p className="muted">As recomendações podem usar suas avaliações, seu progresso de leitura e seus gêneros preferidos.</p>
       <div className="dialog-actions">
         <Button variant="secondary" onClick={editGenres}><SlidersHorizontal size={17} aria-hidden /> Ajustar preferências</Button>

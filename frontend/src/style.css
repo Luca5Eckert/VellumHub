@@ -133,6 +133,16 @@ progress { display: block; width: 100%; accent-color: var(--accent); height: 8px
 .dialog-book { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
 .dialog-book .cover { flex: none; width: 42px; border-radius: 5px; }
 .dialog-book p { margin: 2px 0 0; font-size: 13px; }
+.book-link { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 16px 8px; width: min(100%, 370px); margin: 8px auto 18px; }
+.book-link-side { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; font-size: 13px; line-height: 1.3; text-align: center; }
+.book-link-side > :last-child { max-width: 100%; overflow-wrap: break-word; }
+.book-link-side strong { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.book-link-side .cover, .book-link-genre { flex: none; width: 56px; height: 84px; border-radius: 5px; }
+.book-link-genre { display: grid; place-items: center; background: var(--cover); color: var(--link); }
+.book-link-mark { width: clamp(110px, 38vw, 142px); margin-top: 6px; }
+.book-link-reason { grid-column: 1 / -1; text-align: center; }
+.book-link-reason h3 { margin: 0 0 4px; font: 650 18px/1.3 var(--heading); }
+.book-link-reason p { margin: 0; }
 .rating { display: flex; justify-content: center; }
 .star { display: grid; place-items: center; width: 44px; min-height: 44px; color: var(--star); cursor: pointer; border-radius: 4px; }
 .rating-caption { text-align: center; color: var(--muted); }

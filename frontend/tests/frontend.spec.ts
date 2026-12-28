@@ -1,5 +1,23 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
+
+async function openLibrary(page: Page, { saved = [] as string[], recommended = ['Science Fiction'], title = 'Duna' } = {}) {
+  await page.addInitScript(() => {
+    sessionStorage.setItem('oidc.user:http://127.0.0.1:9000:vellumhub-web', JSON.stringify({
+      access_token: 'fixture-token', token_type: 'Bearer',
+      profile: { sub: 'fixture-user' }, expires_at: Math.floor(Date.now() / 1000) + 300,
+    }))
+  })
+  const book = { id: 'fixture-book', title, author: 'Frank Herbert', description: 'Uma viagem a Arrakis.', pageCount: 400, genres: recommended }
+  await page.route('http://127.0.0.1:8080/api/v1/**', async route => {
+    const path = new URL(route.request().url()).pathname
+    await route.fulfill({ json: path.endsWith('/genres') ? { genres: ['Science Fiction', 'Fantasy', 'Adventure', 'Horror'] }
+      : path.endsWith('/preferences') ? { genres: saved }
+        : path.endsWith('/reading-list') ? []
+          : path.endsWith('/recommendations') || path.endsWith('/books') ? [book] : book })
+  })
+  await page.goto('/')
+}
 
 test('signed-out view is usable by keyboard on mobile and supports dark theme', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
@@ -162,3 +180,29 @@ for (const { viewport, colorScheme } of [
     ])
   })
 }
+
+test('reason dialog links the book to the shared genres', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 })
+  await openLibrary(page, { saved: ['Horror', 'Science Fiction', 'Fantasy'], recommended: ['Science Fiction', 'Fantasy', 'Adventure'],
+    title: 'Um título extraordinariamente comprido para caber em uma coluna estreita' })
+  await page.getByRole('button', { name: 'Por que este livro?' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('heading', { name: 'Gêneros em comum' })).toBeVisible()
+  await expect(dialog.getByText('Ficção científica', { exact: true })).toBeVisible()
+  await expect(dialog.getByText('Ficção científica, Fantasia', { exact: true })).toBeVisible()
+  const mark = (await dialog.locator('.book-link-mark').boundingBox())!
+  const genre = (await dialog.locator('.book-link-genre').boundingBox())!
+  const cover = (await dialog.locator('.cover').boundingBox())!
+  expect(genre.x + genre.width).toBeLessThan(mark.x)
+  expect(mark.x + mark.width).toBeLessThan(cover.x)
+  expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
+})
+
+test('reason dialog keeps the plain book summary without shared genres', async ({ page }) => {
+  await openLibrary(page, { saved: ['Horror', 'Fantasy', 'Adventure'] })
+  await page.getByRole('button', { name: 'Por que este livro?' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByText('Frank Herbert')).toBeVisible()
+  await expect(dialog.getByText('Gêneros em comum')).toHaveCount(0)
+  await expect(dialog.locator('.book-link-mark')).toHaveCount(0)
+})
