@@ -19,6 +19,13 @@ async function openLibrary(page: Page, { saved = [] as string[], recommended = [
   await page.goto('/')
 }
 
+// The accessibility addon also runs axe on load, and two runs cannot overlap. The manual mode leaves the audit to the test.
+async function openStory(page: Page, id: string) {
+  await page.goto(`http://127.0.0.1:6006/iframe.html?id=${id}&viewMode=story&globals=a11y.manual:!true`)
+  // The first story waits for Storybook to compile its dependencies.
+  await expect(page.locator('#storybook-root > *').first()).toBeAttached({ timeout: 20_000 })
+}
+
 test('signed-out view is usable by keyboard on mobile and supports dark theme', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
@@ -34,7 +41,7 @@ test('signed-out view is usable by keyboard on mobile and supports dark theme', 
 })
 
 test('Storybook Button supports keyboard activation and passes accessibility audit', async ({ page }) => {
-  await page.goto('http://127.0.0.1:6006/iframe.html?id=button--primary&viewMode=story')
+  await openStory(page, 'button--primary')
   const button = page.getByRole('button', { name: 'Salvar preferências' })
   await expect(button).toBeVisible()
   await button.evaluate(element => element.onclick = () => element.setAttribute('data-activated', 'true'))
@@ -283,9 +290,11 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
 
 for (const id of ['logo--default', 'logo--on-brand', 'booklink--one-genre', 'booklink--long-title', 'loader--default']) {
   test(`Storybook ${id} passes accessibility audit`, async ({ page }) => {
-    await page.goto(`http://127.0.0.1:6006/iframe.html?id=${id}&viewMode=story`)
-    await expect(page.locator('#storybook-root svg').first()).toBeAttached()
-    expect((await new AxeBuilder({ page }).include('#storybook-root').disableRules('heading-order').analyze()).violations).toEqual([])
+    await openStory(page, id)
+    // BookLink has an h3 because it lives under the dialog's h2, which the story does not render.
+    const audit = new AxeBuilder({ page }).include('#storybook-root')
+    if (id.startsWith('booklink')) audit.disableRules('heading-order')
+    expect((await audit.analyze()).violations).toEqual([])
   })
 }
 
