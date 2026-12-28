@@ -81,7 +81,7 @@ h1:focus { outline: none; }
 .chip:has(input:checked), .chip[aria-pressed="true"] { color: var(--link); background: var(--cover); border-color: var(--link); }
 .chip:has(input:focus-visible), .star:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; }
 .chip.static { min-height: 30px; padding-inline: 12px; background: var(--subtle); font-size: 13px; }
-.selection-count { color: var(--muted); font-size: 13px; margin: 12px 0 0; }
+.selection-hint { color: var(--muted); font-size: 13px; margin: 12px 0 0; }
 .onboarding-footer { display: flex; justify-content: end; margin-top: 32px; }
 .onboarding-footer .button { min-height: 48px; }
 
@@ -202,10 +202,12 @@ progress { display: block; width: 100%; accent-color: var(--accent); height: 8px
 .step-track.complete span { width: 100%; }
 .read-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
 .read-choice { position: relative; display: block; border-radius: 8px; cursor: pointer; min-width: 0; }
-.read-choice:has(input:checked) { box-shadow: 0 0 0 3px var(--accent); }
+.read-choice:has(input:checked) .cover { box-shadow: 0 0 0 3px var(--accent); }
 .read-choice:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 4px; }
 .read-check { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--on-accent); }
-.read-title { position: absolute; inset: auto 0 0; padding: 5px; border-radius: 0 0 8px 8px; color: white; background: rgba(18,18,20,.8); font-size: 11px; line-height: 1.3; overflow-wrap: anywhere; }
+.read-title, .read-author { display: block; overflow: hidden; font-size: 12px; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+.read-title { margin-top: 8px; font-weight: 600; }
+.read-author { color: var(--muted); }
 @media (max-width: 767px) { .read-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 .onboarding-header .text-button { gap: 0; }

@@ -225,3 +225,37 @@ test('loader cycles its frames and stays on the second one with reduced motion',
   release()
   await expect(page.getByRole('button', { name: 'Por que este livro?' })).toBeVisible()
 })
+
+test('genre step says how many genres are still missing', async ({ page }) => {
+  await openLibrary(page)
+  const hint = page.locator('[aria-live="polite"]')
+  await expect(hint).toHaveText('Escolha pelo menos 3 gêneros')
+  for (const [name, text] of [
+    ['Ficção científica', 'Escolha mais 2 gêneros'],
+    ['Fantasia', 'Escolha mais 1 gênero'],
+    ['Aventura', 'Pronto, você já pode continuar'],
+    ['Terror', 'Pronto, você já pode continuar'],
+  ]) {
+    await page.getByRole('checkbox', { name }).press('Space')
+    await expect(hint).toHaveText(text)
+  }
+})
+
+test('genre editing from the profile says when it can be saved', async ({ page }) => {
+  await openLibrary(page, { saved: ['Science Fiction', 'Fantasy', 'Horror'] })
+  await page.getByRole('button', { name: 'Perfil' }).click()
+  await page.getByRole('button', { name: 'Editar gêneros' }).click()
+  await expect(page.locator('[aria-live="polite"]')).toHaveText('Pronto, você já pode salvar')
+})
+
+test('read step truncates long titles and keeps the full accessible name', async ({ page }) => {
+  const title = 'Um título extraordinariamente comprido para uma coluna estreita'
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openLibrary(page, { title })
+  await page.getByRole('button', { name: /^Pular/ }).click()
+  await expect(page.getByRole('checkbox', { name: title, exact: true })).toBeAttached()
+  const label = page.locator('.read-title')
+  expect(await label.evaluate(element => element.scrollWidth > element.clientWidth)).toBe(true)
+  const cover = (await page.locator('.read-choice .cover').boundingBox())!
+  expect((await label.boundingBox())!.y).toBeGreaterThanOrEqual(cover.y + cover.height)
+})

@@ -65,6 +65,7 @@ export function ReadOnboarding({ client, finish }: { client: ReturnType<typeof a
               <Cover book={book} index={index + 1} />
               {selected.includes(book.id) && <span className="read-check"><Check size={16} aria-hidden /></span>}
               <span className="read-title">{book.title}</span>
+              <span className="read-author">{book.author}</span>
             </label>)}</div>
           </fieldset> : <p className="muted">Ainda não há livros disponíveis no catálogo.</p>)
             : <Retry message="O catálogo está indisponível no momento." retry={() => void load()} />}

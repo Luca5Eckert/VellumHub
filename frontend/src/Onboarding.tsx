@@ -13,6 +13,13 @@ interface Props {
   onSkip: () => void
 }
 
+function selectionHint(count: number, editing: boolean) {
+  if (count === 0) return 'Escolha pelo menos 3 gêneros'
+  if (count === 1) return 'Escolha mais 2 gêneros'
+  if (count === 2) return 'Escolha mais 1 gênero'
+  return editing ? 'Pronto, você já pode salvar' : 'Pronto, você já pode continuar'
+}
+
 export function Onboarding({ genres, selected, pending, error, editing, onChange, onSave, onSkip }: Props) {
   return <div className="onboarding">
     <header className="onboarding-header">
@@ -36,7 +43,7 @@ export function Onboarding({ genres, selected, pending, error, editing, onChange
             {genreLabel(genre)}
           </label>)}</div>
         </fieldset>
-        <p className="selection-count" aria-live="polite">{selected.length} {selected.length === 1 ? 'gênero escolhido' : 'gêneros escolhidos'}</p>
+        <p className="selection-hint" aria-live="polite">{selectionHint(selected.length, editing)}</p>
         {error && <p role="alert" className="error">{error}</p>}
       </form>
     </main>
