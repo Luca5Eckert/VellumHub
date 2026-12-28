@@ -304,3 +304,14 @@ for (const step of ['genres', 'books']) {
     expect(gap).toBeGreaterThan(2)
   })
 }
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`reading error passes axe in ${colorScheme} mode`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme })
+    await openLibrary(page, { saved: ['Science Fiction', 'Fantasy', 'Horror'] })
+    await page.route('**/readings', route => route.fulfill({ status: 500, json: {} }))
+    await page.getByRole('button', { name: 'Ver livro' }).click()
+    await expect(page.locator('.reading-card').getByRole('alert')).toBeVisible()
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  })
+}
