@@ -210,7 +210,7 @@ progress { display: block; width: 100%; accent-color: var(--accent); height: 8px
 .read-author { color: var(--muted); }
 @media (max-width: 767px) { .read-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
-.onboarding-header .text-button { gap: 0; }
+.onboarding-header .text-button { gap: .25em; }
 .continue-reading { margin-bottom: 32px; }
 .continue-reading ul { display: flex; flex-wrap: wrap; list-style: none; padding: 0; gap: 16px; }
 .continue-reading li { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 12px; align-items: center; width: min(100%, 390px); }

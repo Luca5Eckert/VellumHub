@@ -288,3 +288,19 @@ for (const id of ['logo--default', 'logo--on-brand', 'booklink--one-genre', 'boo
     expect((await new AxeBuilder({ page }).include('#storybook-root').disableRules('heading-order').analyze()).violations).toEqual([])
   })
 }
+
+for (const step of ['genres', 'books']) {
+  test(`skip button keeps the space between its words in the ${step} step`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await openLibrary(page)
+    const skip = page.getByRole('button', { name: 'Pular por agora' })
+    if (step === 'books') await skip.click()
+    await expect(page.getByRole('heading', { name: step === 'books' ? 'Quais você já leu?' : 'Do que você gosta de ler?' })).toBeVisible()
+    const gap = await skip.evaluate(button => {
+      const word = document.createRange()
+      word.selectNodeContents(button.firstChild!)
+      return button.querySelector('.desktop-only')!.getBoundingClientRect().left - word.getBoundingClientRect().right
+    })
+    expect(gap).toBeGreaterThan(2)
+  })
+}
