@@ -24,7 +24,8 @@ button:disabled { cursor: default; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 h1:focus { outline: none; }
 .logo { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; font: 650 20px/24px var(--heading); letter-spacing: -.3px; }
-.logo img { flex: none; }
+.logo svg { flex: none; }
+.logo.on-brand { color: var(--on-brand); }
 .button, .text-button, .icon-button {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--control);
   font-weight: 600; border-radius: 9999px;
@@ -189,7 +190,6 @@ progress { display: block; width: 100%; accent-color: var(--accent); height: 8px
 .read-title { position: absolute; inset: auto 0 0; padding: 5px; border-radius: 0 0 8px 8px; color: white; background: rgba(18,18,20,.8); font-size: 11px; line-height: 1.3; overflow-wrap: anywhere; }
 @media (max-width: 767px) { .read-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
-.logo img { border-radius: 7px; }
 .onboarding-header .text-button { gap: 0; }
 .continue-reading { margin-bottom: 32px; }
 .continue-reading ul { display: flex; flex-wrap: wrap; list-style: none; padding: 0; gap: 16px; }

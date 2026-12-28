@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Moon, Sun, X } from 'lucide-react'
 import type { Book } from './api'
 import { Button } from './Button'
-import mark from './assets/vellum-mark.png'
+import { Mark } from './Mark'
 
 const genreLabels: Record<string, string> = {
   'Science Fiction': 'Ficção científica', Fantasy: 'Fantasia', Horror: 'Terror',
@@ -12,8 +12,8 @@ const genreLabels: Record<string, string> = {
 
 export const genreLabel = (genre: string) => genreLabels[genre] ?? genre
 
-export function Logo() {
-  return <span className="logo"><img src={mark} alt="" width="28" height="28" />VellumHub</span>
+export function Logo({ onBrand = false }: { onBrand?: boolean }) {
+  return <span className={onBrand ? 'logo on-brand' : 'logo'}><Mark height="28" onBrand={onBrand} />VellumHub</span>
 }
 
 export function ThemeButton({ dark, toggle }: { dark: boolean; toggle: () => void }) {
