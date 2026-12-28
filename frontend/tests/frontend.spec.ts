@@ -259,3 +259,32 @@ test('read step truncates long titles and keeps the full accessible name', async
   const cover = (await page.locator('.read-choice .cover').boundingBox())!
   expect((await label.boundingBox())!.y).toBeGreaterThanOrEqual(cover.y + cover.height)
 })
+
+for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`entry, home and reason dialog pass axe at ${viewport.width}px in ${colorScheme} mode`, async ({ page }) => {
+      const violations = async () => (await new AxeBuilder({ page }).analyze()).violations
+      await page.setViewportSize(viewport)
+      await page.emulateMedia({ colorScheme })
+      await page.goto('/')
+      await expect(page.getByRole('heading', { name: 'Entrar' })).toBeVisible()
+      await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
+      expect(await violations()).toEqual([])
+      await openLibrary(page, { saved: ['Science Fiction', 'Fantasy', 'Horror'] })
+      const why = page.getByRole('button', { name: 'Por que este livro?' })
+      await expect(why).toBeVisible()
+      expect(await violations()).toEqual([])
+      await why.click()
+      await expect(page.getByRole('heading', { name: 'Gêneros em comum' })).toBeVisible()
+      expect(await violations()).toEqual([])
+    })
+  }
+}
+
+for (const id of ['logo--default', 'logo--on-brand', 'booklink--one-genre', 'booklink--long-title', 'loader--default']) {
+  test(`Storybook ${id} passes accessibility audit`, async ({ page }) => {
+    await page.goto(`http://127.0.0.1:6006/iframe.html?id=${id}&viewMode=story`)
+    await expect(page.locator('#storybook-root svg').first()).toBeAttached()
+    expect((await new AxeBuilder({ page }).include('#storybook-root').disableRules('heading-order').analyze()).violations).toEqual([])
+  })
+}
