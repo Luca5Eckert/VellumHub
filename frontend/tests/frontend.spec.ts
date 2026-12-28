@@ -206,3 +206,22 @@ test('reason dialog keeps the plain book summary without shared genres', async (
   await expect(dialog.getByText('Gêneros em comum')).toHaveCount(0)
   await expect(dialog.locator('.book-link-mark')).toHaveCount(0)
 })
+
+test('loader cycles its frames and stays on the second one with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  let release = () => {}
+  const held = new Promise<void>(resolve => { release = resolve })
+  await openLibrary(page, { saved: ['Science Fiction', 'Fantasy', 'Horror'] })
+  await page.route('**/reading-list', async route => { await held; await route.fulfill({ json: [] }) })
+  await page.reload()
+  await expect(page.getByRole('status')).toHaveText('Carregando sua biblioteca…')
+  const frames = () => page.locator('.loader-frames svg').evaluateAll(items => items.map(item => {
+    const { opacity, animationName } = getComputedStyle(item)
+    return { opacity, animationName }
+  }))
+  expect(await frames()).toEqual(['0', '1', '0'].map(opacity => ({ opacity, animationName: 'none' })))
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  expect((await frames()).map(frame => frame.animationName)).toEqual(Array(3).fill('loader-frame'))
+  release()
+  await expect(page.getByRole('button', { name: 'Por que este livro?' })).toBeVisible()
+})

@@ -65,6 +65,13 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
   </dialog>
 }
 
+export function Loader({ children }: { children: ReactNode }) {
+  return <div className="loader">
+    <div className="loader-frames"><Mark shape="loading1" /><Mark shape="loading2" /><Mark shape="loading3" /></div>
+    <p role="status">{children}</p>
+  </div>
+}
+
 export function Retry({ message, retry }: { message: string; retry: () => void }) {
   return <div className="empty"><p role="alert">{message}</p>
     <Button variant="secondary" onClick={retry}>Tentar carregar novamente</Button>

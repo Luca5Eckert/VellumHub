@@ -6,7 +6,7 @@ import { Button } from './Button'
 import { Mark } from './Mark'
 import { Onboarding } from './Onboarding'
 import { ReadOnboarding } from './ReadOnboarding'
-import { BookLink, Cover, Dialog, genreLabel, Logo, Retry, ScreenHeading, ThemeButton } from './ui'
+import { BookLink, Cover, Dialog, genreLabel, Loader, Logo, Retry, ScreenHeading, ThemeButton } from './ui'
 
 const tabs = [
   { id: 'home', label: 'Início', icon: House },
@@ -180,7 +180,7 @@ export function Library({ token, userId, name, dark, toggleTheme, signOut }: Pro
     }
   }
 
-  if (initialized === 'loading') return <main className="standalone"><p role="status">Carregando sua biblioteca…</p></main>
+  if (initialized === 'loading') return <main className="standalone"><Loader>Carregando sua biblioteca…</Loader></main>
   if (initialized === 'error') return <main className="standalone"><Retry message={error} retry={() => void initialize()} /></main>
   if (genreScreen) return <Onboarding genres={genres} selected={selection} pending={saving} error={error}
     editing={genreScreen === 'edit'} onSave={() => void saveGenres()} onSkip={leaveGenres}

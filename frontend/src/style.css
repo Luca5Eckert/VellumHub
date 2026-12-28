@@ -43,6 +43,17 @@ h1:focus { outline: none; }
 .muted { color: var(--muted); }
 .confirmation { color: var(--link); margin-block: 10px; }
 .standalone { padding: 32px; }
+.loader { display: grid; align-content: center; justify-items: center; gap: 16px; min-height: calc(100svh - 64px); }
+.loader p { margin: 0; color: var(--muted); }
+.loader-frames { display: grid; width: 130px; }
+.loader-frames svg { grid-area: 1 / 1; opacity: 0; }
+.loader-frames svg:nth-child(2) { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .loader-frames svg { animation: loader-frame 1.35s linear infinite; }
+  .loader-frames svg:nth-child(2) { animation-delay: -.9s; }
+  .loader-frames svg:nth-child(3) { animation-delay: -.45s; }
+}
+@keyframes loader-frame { 0%, 23.3% { opacity: 1; } 33.3%, 90% { opacity: 0; } 100% { opacity: 1; } }
 .global-error { color: var(--danger); padding: 12px 24px; margin: 0; }
 
 .entry { min-height: 100svh; display: grid; grid-template-columns: 1fr 1fr; }

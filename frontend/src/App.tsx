@@ -4,7 +4,7 @@ import { Button } from './Button'
 import { Library } from './Library'
 import { Mark } from './Mark'
 import { session } from './session'
-import { Logo, ThemeButton } from './ui'
+import { Loader, Logo, ThemeButton } from './ui'
 
 export function App() {
   const [user, setUser] = useState<User | null>()
@@ -34,7 +34,7 @@ export function App() {
   }, [])
 
   const toggleTheme = () => setDark(value => !value)
-  if (user === undefined) return <main className="standalone"><p role="status">Verificando sessão…</p></main>
+  if (user === undefined) return <main className="standalone"><Loader>Verificando sessão…</Loader></main>
 
   if (user) return <>
     {error && <p role="alert" className="global-error">{error}</p>}
