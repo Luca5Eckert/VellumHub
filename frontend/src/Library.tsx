@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { BookOpen, House, LibraryBig, List, Search, SlidersHorizontal, Sparkles, UserRound } from 'lucide-react'
+import { BookOpen, Check, House, LibraryBig, List, Search, SlidersHorizontal, UserRound } from 'lucide-react'
 import { api, errorMessage, type Book, type BookList, type Reading } from './api'
 import { BookDetail } from './BookDetail'
 import { Button } from './Button'
+import { Mark } from './Mark'
 import { Onboarding } from './Onboarding'
 import { ReadOnboarding } from './ReadOnboarding'
 import { Cover, Dialog, genreLabel, Logo, Retry, ScreenHeading, ThemeButton } from './ui'
@@ -246,9 +247,9 @@ export function Library({ token, userId, name, dark, toggleTheme, signOut }: Pro
             })}</ul>
           </section>}
           <div className="chips filters" aria-label="Filtrar por gênero">
-            <button className="chip" aria-pressed={!filter} onClick={() => setFilter('')}><Sparkles size={15} aria-hidden /> Para você</button>
+            <button className="chip" aria-pressed={!filter} onClick={() => setFilter('')}>{!filter && <Check size={16} aria-hidden />} Para você</button>
             {(savedGenres.length ? savedGenres : genres.slice(0, 5)).map(genre => <button key={genre} className="chip"
-              aria-pressed={filter === genre} onClick={() => setFilter(genre)}>{genreLabel(genre)}</button>)}
+              aria-pressed={filter === genre} onClick={() => setFilter(genre)}>{filter === genre && <Check size={16} aria-hidden />} {genreLabel(genre)}</button>)}
           </div>
           {recommendationState === 'loading' ? <p role="status">Carregando recomendações…</p>
             : recommendationState === 'error' ? <Retry message="As recomendações estão indisponíveis no momento." retry={() => void loadRecommendations()} />
@@ -261,7 +262,7 @@ export function Library({ token, userId, name, dark, toggleTheme, signOut }: Pro
                     {featured.description && <p className="feature-description">{featured.description}</p>}
                     <div className="actions">
                       <Button disabled={opening} onClick={() => void openBook(featured)}><BookOpen size={17} aria-hidden /> Ver livro</Button>
-                      <button className="text-button" onClick={() => setReason(featured)}><Sparkles size={16} aria-hidden /> Por que este livro?</button>
+                      <button className="text-button" onClick={() => setReason(featured)}><Mark height="20" /> Por que este livro?</button>
                     </div>
                   </div>
                 </article>
