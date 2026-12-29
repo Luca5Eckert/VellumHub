@@ -1,5 +1,30 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
+
+async function openLibrary(page: Page, { saved = [] as string[], recommended = ['Science Fiction'], title = 'Duna' } = {}) {
+  await page.addInitScript(() => {
+    sessionStorage.setItem('oidc.user:http://127.0.0.1:9000:vellumhub-web', JSON.stringify({
+      access_token: 'fixture-token', token_type: 'Bearer',
+      profile: { sub: 'fixture-user' }, expires_at: Math.floor(Date.now() / 1000) + 300,
+    }))
+  })
+  const book = { id: 'fixture-book', title, author: 'Frank Herbert', description: 'Uma viagem a Arrakis.', pageCount: 400, genres: recommended }
+  await page.route('http://127.0.0.1:8080/api/v1/**', async route => {
+    const path = new URL(route.request().url()).pathname
+    await route.fulfill({ json: path.endsWith('/genres') ? { genres: ['Science Fiction', 'Fantasy', 'Adventure', 'Horror'] }
+      : path.endsWith('/preferences') ? { genres: saved }
+        : path.endsWith('/reading-list') ? []
+          : path.endsWith('/recommendations') || path.endsWith('/books') ? [book] : book })
+  })
+  await page.goto('/')
+}
+
+// The accessibility addon also runs axe on load, and two runs cannot overlap. The manual mode leaves the audit to the test.
+async function openStory(page: Page, id: string) {
+  await page.goto(`http://127.0.0.1:6006/iframe.html?id=${id}&viewMode=story&globals=a11y.manual:!true`)
+  // The first story waits for Storybook to compile its dependencies.
+  await expect(page.locator('#storybook-root > *').first()).toBeAttached({ timeout: 20_000 })
+}
 
 test('signed-out view is usable by keyboard on mobile and supports dark theme', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
@@ -16,7 +41,7 @@ test('signed-out view is usable by keyboard on mobile and supports dark theme', 
 })
 
 test('Storybook Button supports keyboard activation and passes accessibility audit', async ({ page }) => {
-  await page.goto('http://127.0.0.1:6006/iframe.html?id=button--primary&viewMode=story')
+  await openStory(page, 'button--primary')
   const button = page.getByRole('button', { name: 'Salvar preferências' })
   await expect(button).toBeVisible()
   await button.evaluate(element => element.onclick = () => element.setAttribute('data-activated', 'true'))
@@ -160,5 +185,159 @@ for (const { viewport, colorScheme } of [
       { path: '/api/v1/catalog/book-progress/fixture-book/readings/reading-2/status', body: { status: 'ABANDONED' } },
       { path: '/api/v1/catalog/book-progress/fixture-book/readings/reading-2', body: null },
     ])
+  })
+}
+
+test('reason dialog links the book to the shared genres', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 })
+  await openLibrary(page, { saved: ['Horror', 'Science Fiction', 'Fantasy'], recommended: ['Science Fiction', 'Fantasy', 'Adventure'],
+    title: 'Um título extraordinariamente comprido para caber em uma coluna estreita' })
+  await page.getByRole('button', { name: 'Por que este livro?' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('heading', { name: 'Gêneros em comum' })).toBeVisible()
+  await expect(dialog.getByText('Ficção científica', { exact: true })).toBeVisible()
+  await expect(dialog.getByText('Ficção científica, Fantasia', { exact: true })).toBeVisible()
+  const mark = (await dialog.locator('.book-link-mark').boundingBox())!
+  const genre = (await dialog.locator('.book-link-genre').boundingBox())!
+  const cover = (await dialog.locator('.cover').boundingBox())!
+  expect(genre.x + genre.width).toBeLessThan(mark.x)
+  expect(mark.x + mark.width).toBeLessThan(cover.x)
+  expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
+})
+
+test('reason dialog keeps the plain book summary without shared genres', async ({ page }) => {
+  await openLibrary(page, { saved: ['Horror', 'Fantasy', 'Adventure'] })
+  await page.getByRole('button', { name: 'Por que este livro?' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByText('Frank Herbert')).toBeVisible()
+  await expect(dialog.getByText('Gêneros em comum')).toHaveCount(0)
+  await expect(dialog.locator('.book-link-mark')).toHaveCount(0)
+})
+
+test('loader cycles its frames and stays on the second one with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  let release = () => {}
+  const held = new Promise<void>(resolve => { release = resolve })
+  await openLibrary(page, { saved: ['Science Fiction', 'Fantasy', 'Horror'] })
+  await page.route('**/reading-list', async route => { await held; await route.fulfill({ json: [] }) })
+  await page.reload()
+  await expect(page.getByRole('status')).toHaveText('Carregando sua biblioteca…')
+  const frames = () => page.locator('.loader-frames svg').evaluateAll(items => items.map(item => {
+    const { opacity, animationName } = getComputedStyle(item)
+    return { opacity, animationName }
+  }))
+  expect(await frames()).toEqual(['0', '1', '0'].map(opacity => ({ opacity, animationName: 'none' })))
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  expect((await frames()).map(frame => frame.animationName)).toEqual(Array(3).fill('loader-frame'))
+  release()
+  await expect(page.getByRole('button', { name: 'Por que este livro?' })).toBeVisible()
+})
+
+test('genre step says how many genres are still missing', async ({ page }) => {
+  await openLibrary(page)
+  const hint = page.locator('[aria-live="polite"]')
+  await expect(hint).toHaveText('Escolha pelo menos 3 gêneros')
+  for (const [name, text] of [
+    ['Ficção científica', 'Escolha mais 2 gêneros'],
+    ['Fantasia', 'Escolha mais 1 gênero'],
+    ['Aventura', 'Pronto, você já pode continuar'],
+    ['Terror', 'Pronto, você já pode continuar'],
+  ]) {
+    await page.getByRole('checkbox', { name }).press('Space')
+    await expect(hint).toHaveText(text)
+  }
+})
+
+test('genre editing from the profile says when it can be saved', async ({ page }) => {
+  await openLibrary(page, { saved: ['Science Fiction', 'Fantasy', 'Horror'] })
+  await page.getByRole('button', { name: 'Perfil' }).click()
+  await page.getByRole('button', { name: 'Editar gêneros' }).click()
+  await expect(page.locator('[aria-live="polite"]')).toHaveText('Pronto, você já pode salvar')
+})
+
+test('read step truncates long titles and keeps the full accessible name', async ({ page }) => {
+  const title = 'Um título extraordinariamente comprido para uma coluna estreita'
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openLibrary(page, { title })
+  await page.getByRole('button', { name: /^Pular/ }).click()
+  await expect(page.getByRole('checkbox', { name: title, exact: true })).toBeAttached()
+  const label = page.locator('.read-title')
+  expect(await label.evaluate(element => element.scrollWidth > element.clientWidth)).toBe(true)
+  const cover = (await page.locator('.read-choice .cover').boundingBox())!
+  expect((await label.boundingBox())!.y).toBeGreaterThanOrEqual(cover.y + cover.height)
+})
+
+for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`entry, home and reason dialog pass axe at ${viewport.width}px in ${colorScheme} mode`, async ({ page }) => {
+      const violations = async () => (await new AxeBuilder({ page }).analyze()).violations
+      await page.setViewportSize(viewport)
+      await page.emulateMedia({ colorScheme })
+      await page.goto('/')
+      await expect(page.getByRole('heading', { name: 'Entrar' })).toBeVisible()
+      await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
+      expect(await violations()).toEqual([])
+      await openLibrary(page, { saved: ['Science Fiction', 'Fantasy', 'Horror'] })
+      const why = page.getByRole('button', { name: 'Por que este livro?' })
+      await expect(why).toBeVisible()
+      expect(await violations()).toEqual([])
+      await why.click()
+      await expect(page.getByRole('heading', { name: 'Gêneros em comum' })).toBeVisible()
+      expect(await violations()).toEqual([])
+    })
+  }
+}
+
+for (const id of ['button--danger', 'logo--default', 'logo--on-brand', 'booklink--one-genre', 'booklink--long-title', 'loader--default']) {
+  test(`Storybook ${id} passes accessibility audit`, async ({ page }) => {
+    await openStory(page, id)
+    // BookLink has an h3 because it lives under the dialog's h2, which the story does not render.
+    const audit = new AxeBuilder({ page }).include('#storybook-root')
+    if (id.startsWith('booklink')) audit.disableRules('heading-order')
+    expect((await audit.analyze()).violations).toEqual([])
+  })
+}
+
+for (const step of ['genres', 'books']) {
+  test(`skip button keeps the space between its words in the ${step} step`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await openLibrary(page)
+    const skip = page.getByRole('button', { name: 'Pular por agora' })
+    if (step === 'books') await skip.click()
+    await expect(page.getByRole('heading', { name: step === 'books' ? 'Quais você já leu?' : 'Do que você gosta de ler?' })).toBeVisible()
+    const gap = await skip.evaluate(button => {
+      const word = document.createRange()
+      word.selectNodeContents(button.firstChild!)
+      return button.querySelector('.desktop-only')!.getBoundingClientRect().left - word.getBoundingClientRect().right
+    })
+    expect(gap).toBeGreaterThan(2)
+  })
+}
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`reading error passes axe in ${colorScheme} mode`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme })
+    await openLibrary(page, { saved: ['Science Fiction', 'Fantasy', 'Horror'] })
+    await page.route('**/readings', route => route.fulfill({ status: 500, json: {} }))
+    await page.getByRole('button', { name: 'Ver livro' }).click()
+    await expect(page.locator('.reading-card').getByRole('alert')).toBeVisible()
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  })
+}
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`deleting a reading uses the destructive button in ${colorScheme} mode`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme })
+    await openLibrary(page, { saved: ['Science Fiction', 'Fantasy', 'Horror'] })
+    await page.route('**/readings', route => route.fulfill({ json: [
+      { id: 'reading-1', readingNumber: 1, status: 'COMPLETED', currentPage: 400, pageCount: 400, targetEndDate: null },
+    ] }))
+    await page.getByRole('button', { name: 'Ver livro' }).click()
+    await page.getByRole('button', { name: 'Excluir 1ª leitura' }).click()
+    const confirm = page.getByRole('dialog').getByRole('button', { name: 'Excluir leitura' })
+    await expect(confirm).toHaveClass(/\bdanger\b/)
+    expect((await new AxeBuilder({ page }).include('dialog').analyze()).violations).toEqual([])
+    await confirm.hover()
+    expect((await new AxeBuilder({ page }).include('dialog').analyze()).violations).toEqual([])
   })
 }

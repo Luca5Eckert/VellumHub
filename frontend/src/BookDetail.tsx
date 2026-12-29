@@ -178,7 +178,7 @@ export function BookDetail({ book, client, userId, onReading, onBack }: Props) {
         <p>O progresso, as notas e as citações desta leitura serão apagados.</p>
         <div className="dialog-actions">
           <button type="button" className="text-button" disabled={pending} onClick={() => setDialog(undefined)}>Cancelar</button>
-          <Button disabled={pending} onClick={() => void run(async () => {
+          <Button variant="danger" disabled={pending} onClick={() => void run(async () => {
             await client.deleteReading(book.id, toDelete.id)
             setHistory(previous => {
               const remaining = (previous ?? []).filter(item => item.id !== toDelete.id)

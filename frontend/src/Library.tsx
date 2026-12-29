@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { BookOpen, House, LibraryBig, List, Search, SlidersHorizontal, Sparkles, UserRound } from 'lucide-react'
+import { BookOpen, Check, House, LibraryBig, List, Search, SlidersHorizontal, UserRound } from 'lucide-react'
 import { api, errorMessage, type Book, type BookList, type Reading } from './api'
 import { BookDetail } from './BookDetail'
 import { Button } from './Button'
+import { Mark } from './Mark'
 import { Onboarding } from './Onboarding'
 import { ReadOnboarding } from './ReadOnboarding'
-import { Cover, Dialog, genreLabel, Logo, Retry, ScreenHeading, ThemeButton } from './ui'
+import { BookLink, Cover, Dialog, genreLabel, Loader, Logo, Retry, ScreenHeading, ThemeButton } from './ui'
 
 const tabs = [
   { id: 'home', label: 'Início', icon: House },
@@ -179,7 +180,7 @@ export function Library({ token, userId, name, dark, toggleTheme, signOut }: Pro
     }
   }
 
-  if (initialized === 'loading') return <main className="standalone"><p role="status">Carregando sua biblioteca…</p></main>
+  if (initialized === 'loading') return <main className="standalone"><Loader>Carregando sua biblioteca…</Loader></main>
   if (initialized === 'error') return <main className="standalone"><Retry message={error} retry={() => void initialize()} /></main>
   if (genreScreen) return <Onboarding genres={genres} selected={selection} pending={saving} error={error}
     editing={genreScreen === 'edit'} onSave={() => void saveGenres()} onSkip={leaveGenres}
@@ -246,9 +247,9 @@ export function Library({ token, userId, name, dark, toggleTheme, signOut }: Pro
             })}</ul>
           </section>}
           <div className="chips filters" aria-label="Filtrar por gênero">
-            <button className="chip" aria-pressed={!filter} onClick={() => setFilter('')}><Sparkles size={15} aria-hidden /> Para você</button>
+            <button className="chip" aria-pressed={!filter} onClick={() => setFilter('')}>{!filter && <Check size={16} aria-hidden />} Para você</button>
             {(savedGenres.length ? savedGenres : genres.slice(0, 5)).map(genre => <button key={genre} className="chip"
-              aria-pressed={filter === genre} onClick={() => setFilter(genre)}>{genreLabel(genre)}</button>)}
+              aria-pressed={filter === genre} onClick={() => setFilter(genre)}>{filter === genre && <Check size={16} aria-hidden />} {genreLabel(genre)}</button>)}
           </div>
           {recommendationState === 'loading' ? <p role="status">Carregando recomendações…</p>
             : recommendationState === 'error' ? <Retry message="As recomendações estão indisponíveis no momento." retry={() => void loadRecommendations()} />
@@ -261,7 +262,7 @@ export function Library({ token, userId, name, dark, toggleTheme, signOut }: Pro
                     {featured.description && <p className="feature-description">{featured.description}</p>}
                     <div className="actions">
                       <Button disabled={opening} onClick={() => void openBook(featured)}><BookOpen size={17} aria-hidden /> Ver livro</Button>
-                      <button className="text-button" onClick={() => setReason(featured)}><Sparkles size={16} aria-hidden /> Por que este livro?</button>
+                      <button className="text-button" onClick={() => setReason(featured)}><Mark height="20" /> Por que este livro?</button>
                     </div>
                   </div>
                 </article>
@@ -297,8 +298,8 @@ export function Library({ token, userId, name, dark, toggleTheme, signOut }: Pro
     </main>
 
     {reason && <Dialog title="Por que este livro?" onClose={() => setReason(undefined)}>
-      <div className="dialog-book"><Cover book={reason} /><div><strong>{reason.title}</strong><p className="muted">{reason.author}</p></div></div>
-      {matchingGenres.length > 0 && <p><strong>Gêneros em comum</strong><br />{matchingGenres.map(genreLabel).join(', ')}</p>}
+      {matchingGenres.length > 0 ? <BookLink book={reason} genres={matchingGenres} />
+        : <div className="dialog-book"><Cover book={reason} /><div><strong>{reason.title}</strong><p className="muted">{reason.author}</p></div></div>}
       <p className="muted">As recomendações podem usar suas avaliações, seu progresso de leitura e seus gêneros preferidos.</p>
       <div className="dialog-actions">
         <Button variant="secondary" onClick={editGenres}><SlidersHorizontal size={17} aria-hidden /> Ajustar preferências</Button>

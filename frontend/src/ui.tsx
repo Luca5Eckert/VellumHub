@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Moon, Sun, X } from 'lucide-react'
+import { Heart, Moon, Sun, X } from 'lucide-react'
 import type { Book } from './api'
 import { Button } from './Button'
-import mark from './assets/vellum-mark.png'
+import { Mark } from './Mark'
 
 const genreLabels: Record<string, string> = {
   'Science Fiction': 'Ficção científica', Fantasy: 'Fantasia', Horror: 'Terror',
@@ -12,8 +12,8 @@ const genreLabels: Record<string, string> = {
 
 export const genreLabel = (genre: string) => genreLabels[genre] ?? genre
 
-export function Logo() {
-  return <span className="logo"><img src={mark} alt="" width="28" height="28" />VellumHub</span>
+export function Logo({ onBrand = false }: { onBrand?: boolean }) {
+  return <span className={onBrand ? 'logo on-brand' : 'logo'}><Mark height="28" onBrand={onBrand} />VellumHub</span>
 }
 
 export function ThemeButton({ dark, toggle }: { dark: boolean; toggle: () => void }) {
@@ -28,6 +28,16 @@ export function Cover({ book, index = 0 }: { book: Book; index?: number }) {
   return url && /^https?:\/\//i.test(url) && url !== failedUrl
     ? <img className="cover" src={url} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailedUrl(url)} />
     : <span className="cover cover-placeholder" data-tone={index % 6} aria-hidden="true" />
+}
+
+export function BookLink({ book, genres }: { book: Book; genres: string[] }) {
+  const labels = genres.map(genreLabel)
+  return <div className="book-link">
+    <div className="book-link-side"><span className="book-link-genre"><Heart size={22} aria-hidden /></span><span>{labels[0]}</span></div>
+    <Mark shape="open" className="book-link-mark" />
+    <div className="book-link-side"><Cover book={book} /><strong>{book.title}</strong></div>
+    <div className="book-link-reason"><h3>Gêneros em comum</h3><p>{labels.join(', ')}</p></div>
+  </div>
 }
 
 export function ScreenHeading({ children, className }: { children: ReactNode; className?: string }) {
@@ -53,6 +63,13 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
     </header>
     {children}
   </dialog>
+}
+
+export function Loader({ children }: { children: ReactNode }) {
+  return <div className="loader">
+    <div className="loader-frames"><Mark shape="loading1" /><Mark shape="loading2" /><Mark shape="loading3" /></div>
+    <p role="status">{children}</p>
+  </div>
 }
 
 export function Retry({ message, retry }: { message: string; retry: () => void }) {
