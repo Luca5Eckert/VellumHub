@@ -90,7 +90,7 @@ def main():
     publish("catalog_service", "engagement.ratings.v1", False)
     consume("user_service", "book-events", "engagement-service", False)
     consume("recommendation_service", "book-events", "engagement-service", False)
-    publish("recommendation_service", "created-book", False)
+    publish("recommendation_service", "reading-progress-events", False)
 
     # DLT publication and reading must remain permitted to the correct service.
     dlt = "book-events.engagement-service-dlt"
@@ -99,7 +99,7 @@ def main():
     publish("catalog_service", dlt, False)
 
     # Retry namespaces are private to the specific consumer service.
-    retry = "created-book-retry-3000"
+    retry = "created-reading-progress-retry-3000"
     publish("engagement_service", retry, True)
     consume("engagement_service", retry, "engagement-service-retry-0", True)
     publish("user_service", retry, False)

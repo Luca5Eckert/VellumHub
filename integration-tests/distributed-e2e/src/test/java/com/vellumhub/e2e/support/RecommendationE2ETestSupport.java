@@ -9,7 +9,7 @@ import org.springframework.test.context.DynamicPropertySource;
 public abstract class RecommendationE2ETestSupport extends KafkaPgvectorIntegrationTestSupport {
 
     private static final String PRODUCER_TYPE_MAPPINGS = String.join(",",
-            "create_book_event:com.vellumhub.kafka.contracts.book.CreateBookEvent",
+            "book_changed_event:com.vellumhub.kafka.contracts.book.BookChangedEvent",
             "create_rating_event:com.vellumhub.kafka.contracts.engagement.CreatedRatingEvent"
     );
 

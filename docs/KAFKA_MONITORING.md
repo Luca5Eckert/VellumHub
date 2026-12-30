@@ -106,9 +106,6 @@ The system uses the following Kafka topics for event-driven communication. Legac
 
 | Topic | Producer | Consumer | Purpose |
 |-------|----------|----------|---------|
-| `created-book` | Catalog Service | Recommendation Service | Book creation events |
-| `updated-book` | Catalog Service | Recommendation Service | Book update events |
-| `deleted-book` | Catalog Service | Recommendation Service | Book deletion events |
 | `created-rating` | Engagement Service | Recommendation Service | First persisted rating events |
 | `updated-rating` | Engagement Service | Recommendation Service (legacy listener) | Existing-rating transition events |
 | `book-events` / `book-events.avro` | Catalog Service (outbox) | Engagement, Recommendation | Canonical Book state (JSON default, Avro opt-in) |
@@ -213,7 +210,7 @@ docker compose exec -T kafka kafka-consumer-groups \
 ```bash
 docker compose exec -T kafka kafka-console-consumer \
   --bootstrap-server kafka:29092 \
-  --topic created-book \
+  --topic book-events \
   --from-beginning \
   --max-messages 10
 ```

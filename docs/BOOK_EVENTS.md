@@ -41,7 +41,7 @@ Participating paths: create, import ISBN, approve request, update attributes, up
 3. Migrate Engagement V7 and Recommendation V3. Deploy new consumers before Catalog producers.
 4. Apply Catalog Flyway V3 baseline: snapshots of active books in the existing Outbox.
 5. Start writers and monitor backlog/lag/checkpoint convergence.
-6. Disable Recommendation's legacy Book listeners with `KAFKA_LEGACY_CONSUMERS_ENABLED=false` only after draining their topics and completing cutover; retire the legacy code after verification. Other legacy flows must be coordinated separately.
+6. Before upgrading, verify zero pending records on the three retired Book topics with the previous release. This release only consumes ordered snapshots. Keep offsets and retained data for rollback. Reverting the release also requires restoring the prior ACL policy.
 
 Do not rely on cross-topic ordering or modify topic partition count without planning migration.
 

@@ -102,8 +102,7 @@ Consumed topics:
 
 | Topic | Producer | Local use |
 |---|---|---|
-| `created-book` | Catalog | Create/update local book snapshot |
-| `deleted-book` | Catalog | Remove local book snapshot |
+| `book-events` / `book-events.avro` | Catalog | Apply ordered snapshots and deletions |
 | `created-reading-progress` | Catalog | Create reading progress history entry |
 | `updated-reading-progress` | Catalog | Update reading progress history entry |
 

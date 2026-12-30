@@ -2,9 +2,6 @@ package com.vellumhub.kafka.contracts;
 
 public final class KafkaTopics {
 
-    public static final String CREATED_BOOK = "created-book";
-    public static final String UPDATED_BOOK = "updated-book";
-    public static final String DELETED_BOOK = "deleted-book";
 
     /** Ordered, full-snapshot Book lifecycle stream (v2). */
     public static final String BOOK_EVENTS = "book-events";

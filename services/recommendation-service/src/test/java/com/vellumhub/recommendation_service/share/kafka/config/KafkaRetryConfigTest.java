@@ -21,15 +21,15 @@ class KafkaRetryConfigTest {
 
         config.consumeDlt(
                 "{\"password\":\"secret\",\"token\":\"full.jwt.value\"}".getBytes(StandardCharsets.UTF_8),
-                "created-book-dlt",
-                "created-book",
+                "book-events.recommendation-service-dlt",
+                "book-events",
                 "boom"
         );
 
         assertThat(output)
                 .contains("Kafka DLT message quarantined")
-                .contains("originalTopic=created-book")
-                .contains("dltTopic=created-book-dlt")
+                .contains("originalTopic=book-events")
+                .contains("dltTopic=book-events.recommendation-service-dlt")
                 .contains("payloadBytes=");
         assertThat(output)
                 .doesNotContain("secret")
@@ -42,10 +42,10 @@ class KafkaRetryConfigTest {
         SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
         KafkaRetryConfig config = new KafkaRetryConfig(new VellumHubMetrics(meterRegistry));
 
-        config.consumeDlt("{}".getBytes(StandardCharsets.UTF_8), "created-book-dlt", "created-book", "boom");
+        config.consumeDlt("{}".getBytes(StandardCharsets.UTF_8), "book-events.recommendation-service-dlt", "book-events", "boom");
 
         assertThat(meterRegistry.get("vellumhub.kafka.dlt.events")
-                .tag("topic", "created-book")
+                .tag("topic", "book-events")
                 .tag("consumer_group", "recommendation-service-dlt-group")
                 .counter()
                 .count()).isEqualTo(1.0);

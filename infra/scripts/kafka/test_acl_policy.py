@@ -40,6 +40,14 @@ class KafkaAclPolicyTest(unittest.TestCase):
         self.assertIn("engagement.ratings.v1", self.policy["recommendation_service"]["subscribe"])
         self.assertNotIn("engagement.ratings.v1", self.policy["recommendation_service"]["publish"])
 
+    def test_book_lifecycle_has_no_legacy_grants(self):
+        retired = {"created-book", "updated-book", "deleted-book"}
+        for rights in self.policy.values():
+            for names in rights.values():
+                self.assertTrue(retired.isdisjoint(names))
+        for service in ("engagement_service", "recommendation_service"):
+            self.assertIn("book-events", self.policy[service]["subscribe"])
+
     def test_book_avro_acl_isolation(self):
         self.assertIn("book-events.avro", self.policy["catalog_service"]["publish"])
         self.assertNotIn("book-events.avro", self.policy["user_service"]["publish"])

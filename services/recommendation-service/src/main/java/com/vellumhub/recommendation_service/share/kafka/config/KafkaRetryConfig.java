@@ -60,9 +60,6 @@ public class KafkaRetryConfig {
                 .doNotRetryOnDltFailure()
                 .autoStartDltHandler(false)
                 .includeTopics(List.of(
-                        KafkaTopics.CREATED_BOOK,
-                        KafkaTopics.DELETED_BOOK,
-                        KafkaTopics.UPDATED_BOOK,
                         KafkaTopics.CREATED_RATING,
                         KafkaTopics.UPDATED_RATING,
                         KafkaTopics.CREATED_USER_PREFERENCE,

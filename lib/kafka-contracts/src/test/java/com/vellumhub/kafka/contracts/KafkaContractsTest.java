@@ -1,8 +1,5 @@
 package com.vellumhub.kafka.contracts;
 
-import com.vellumhub.kafka.contracts.book.CreateBookEvent;
-import com.vellumhub.kafka.contracts.book.DeleteBookEvent;
-import com.vellumhub.kafka.contracts.book.UpdateBookEvent;
 import com.vellumhub.kafka.contracts.engagement.CreatedRatingEvent;
 import com.vellumhub.kafka.contracts.engagement.ReactionChangedEvent;
 import com.vellumhub.kafka.contracts.engagement.UpdatedRatingEvent;
@@ -23,9 +20,7 @@ class KafkaContractsTest {
 
     @Test
     void shouldExposeCanonicalTopicNames() {
-        assertEquals("created-book", KafkaTopics.CREATED_BOOK);
-        assertEquals("updated-book", KafkaTopics.UPDATED_BOOK);
-        assertEquals("deleted-book", KafkaTopics.DELETED_BOOK);
+        assertEquals("book-events", KafkaTopics.BOOK_EVENTS);
         assertEquals("created-rating", KafkaTopics.CREATED_RATING);
         assertEquals("updated-rating", KafkaTopics.UPDATED_RATING);
         assertEquals("user-reaction-changed", KafkaTopics.USER_REACTION_CHANGED);
@@ -38,9 +33,6 @@ class KafkaContractsTest {
 
     @Test
     void shouldExposeCanonicalTypeAliases() {
-        assertEquals("create_book_event", KafkaTypeAliases.CREATE_BOOK_EVENT);
-        assertEquals("update_book_event", KafkaTypeAliases.UPDATE_BOOK_EVENT);
-        assertEquals("delete_book_event", KafkaTypeAliases.DELETE_BOOK_EVENT);
         assertEquals("create_rating_event", KafkaTypeAliases.CREATE_RATING_EVENT);
         assertEquals("update_rating_event", KafkaTypeAliases.UPDATE_RATING_EVENT);
         assertEquals("reaction_changed_event", KafkaTypeAliases.REACTION_CHANGED_EVENT);
@@ -69,9 +61,6 @@ class KafkaContractsTest {
         UUID progressId = UUID.randomUUID();
         List<String> genres = List.of("Fantasy");
 
-        assertNotNull(new CreateBookEvent(bookId, "Title", "Description", 2024, "cover", "Author", genres));
-        assertNotNull(new UpdateBookEvent(bookId, "Title", "Description", 2024, "cover", "Author", genres));
-        assertNotNull(new DeleteBookEvent(bookId));
         assertNotNull(new CreateBookProgressEvent(progressId, userId, bookId, "READING", 1));
         assertNotNull(new UpdateBookProgressEvent(progressId, userId, bookId, "READING", 1, 2));
         assertNotNull(new CreatedRatingEvent(eventId, occurredAt, 10L, userId, bookId, null, 5, false));

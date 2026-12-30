@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vellumhub.recommendation_service.support.UnavailableUpstreamProbe;
 import com.vellumhub.kafka.contracts.KafkaConsumerGroups;
 import com.vellumhub.kafka.contracts.KafkaTopics;
-import com.vellumhub.kafka.contracts.book.CreateBookEvent;
+import com.vellumhub.kafka.contracts.book.BookChangedEvent;
 import com.vellumhub.kafka.contracts.engagement.CreatedRatingEvent;
 import com.vellumhub.recommendation_service.module.book_feature.domain.port.EmbeddingBookProvider;
 import com.vellumhub.recommendation_service.support.DistributedIntegrationTestSupport;
@@ -330,16 +330,17 @@ class DistributedRecommendationBenchmarkIT extends DistributedIntegrationTestSup
         for (int index = 0; index < RECOMMENDATION_CATALOG_SIZE; index++) {
             UUID bookId = deterministicUuid("read-book", index);
             bookIds.add(bookId);
-            CreateBookEvent event = new CreateBookEvent(
-                    bookId,
+            BookChangedEvent event = new BookChangedEvent(
+                    UUID.randomUUID(), Instant.now(), bookId, 0, BookChangedEvent.Kind.CREATED,
+                    new BookChangedEvent.State(
                     "Benchmark Book " + index,
                     "Materialized local recommendation state " + index,
                     2026,
                     "https://example.test/benchmark/" + index + ".jpg",
-                    "VellumHub Benchmark",
-                    List.of("distributed-systems", "benchmark")
+                    "VellumHub Benchmark", null, 300, "Benchmark",
+                    List.of("distributed-systems", "benchmark"))
             );
-            sends.add(kafkaTemplate.send(KafkaTopics.CREATED_BOOK, bookId.toString(), event));
+            sends.add(kafkaTemplate.send(KafkaTopics.BOOK_EVENTS, bookId.toString(), event));
         }
 
         for (CompletableFuture<SendResult<String, Object>> send : sends) {

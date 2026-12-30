@@ -39,7 +39,7 @@ The identity registries need an explicit retention policy before compaction or d
 
 ## Legacy topics and controlled cutover
 
-Legacy listeners in Recommendation still include `created/updated/deleted-book`, `created/updated-reading-progress`, `created/updated-rating` and `user-reaction-changed`. Some legacy listeners apply deltas without durable revision/identity checkpoints. They are **not** covered by this guarantee.
+Legacy listeners in Recommendation still include `created/updated-reading-progress`, `created/updated-rating` and `user-reaction-changed`. Some legacy listeners apply deltas without durable revision/identity checkpoints. They are **not** covered by this guarantee.
 
 A compatibility setting controls those listeners:
 

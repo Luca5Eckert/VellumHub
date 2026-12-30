@@ -2,9 +2,6 @@
   "catalog_service": {
     "publish": [
       "book-events",
-      "created-book",
-      "updated-book",
-      "deleted-book",
       "reading-progress-events",
       "created-reading-progress",
       "updated-reading-progress",
@@ -39,16 +36,12 @@
     "subscribe": [
       "book-events",
       "reading-progress-events",
-      "created-book",
-      "deleted-book",
       "created-reading-progress",
       "updated-reading-progress",
       "book-events.avro",
       "reading-progress-events.avro"
     ],
     "legacy_retry": [
-      "created-book",
-      "deleted-book",
       "created-reading-progress",
       "updated-reading-progress"
     ],
@@ -72,9 +65,6 @@
       "reading-progress-events",
       "engagement.ratings.v1",
       "engagement.reactions.v1",
-      "created-book",
-      "updated-book",
-      "deleted-book",
       "created-rating",
       "updated-rating",
       "created-user-preference",
@@ -88,9 +78,6 @@
       "user-preference-events.avro"
     ],
     "legacy_retry": [
-      "created-book",
-      "deleted-book",
-      "updated-book",
       "created-rating",
       "updated-rating",
       "created-user-preference",
