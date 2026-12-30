@@ -208,8 +208,6 @@ class GatewayProbe:
             raise CheckFailed("Tempo returned no spans for the Gateway probe")
         if self.counter() <= self.baseline:
             raise CheckFailed("Prometheus has not observed the Gateway 401 counter increase")
-
-
         if self.correlate:
             evidence("gateway-service", self.trace_id, self.start)
             print("Gateway trace " + self.trace_id, flush=True)

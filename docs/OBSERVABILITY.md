@@ -330,3 +330,9 @@ HTTP status, counter delta, trace IDs, dashboard and PASS/FAIL/NOT RUN per row.
 Missing logs or absent series are gaps. Check label keys for IDs and inspect
 redaction locally. Stop on suspected secrets. Restore normal logging by running
 the base Compose up command without the proof overlay.
+
+The OBS-09 workflow uses an isolated runner and sends one keyed Book fixture
+with the production type header directly to Kafka after READY. It checks the
+consumer boundary independently from the Catalog write. The manual ADMIN
+exercise above additionally covers the producer and outbox. A green probe
+does not imply that the remaining manual scenarios ran.
