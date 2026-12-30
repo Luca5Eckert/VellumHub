@@ -84,7 +84,7 @@ Canonical versioned topics:
 | `engagement.reactions.v1` | Engagement | Reaction transitions via the same Engagement checkpoints |
 | `created-user-preference` | User | Cold-start user preference updates (legacy topic, outside the canonical versioned streams) |
 
-Older topics (`created/updated-reading-progress`, `created/updated-rating` and `user-reaction-changed`) have compatibility listeners. They do not share the canonical checkpoint guarantees; keep them only during a coordinated migration and disable them with `KAFKA_LEGACY_CONSUMERS_ENABLED=false` after draining. The current default is `true` to preserve pre-cutover behavior. See [Consumer Idempotency](../../docs/CONSUMER_IDEMPOTENCY.md) before enabling the canonical writers.
+Book, progress, rating and reaction consumers use ordered streams. Drain all split topics before upgrade. Preferences still support a separate JSON path.
 
 Rating updates within the same rating category produce a zero adjustment and leave the profile vector unchanged. Reaction updates follow the same transition rule: Recommendation applies `weight(new) - weight(old)`, while reaction creation applies the full resulting weight. Same-value reaction updates therefore produce zero profile drift.
 

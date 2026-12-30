@@ -56,10 +56,10 @@ class KafkaRetryConfigTest {
         SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
         KafkaRetryConfig config = new KafkaRetryConfig(new VellumHubMetrics(meterRegistry));
 
-        config.consumeDlt("{}".getBytes(StandardCharsets.UTF_8), "created-rating-dlt", null, null);
+        config.consumeDlt("{}".getBytes(StandardCharsets.UTF_8), "engagement.ratings.v1.recommendation-service-dlt", null, null);
 
         assertThat(meterRegistry.get("vellumhub.kafka.dlt.events")
-                .tag("topic", "created-rating")
+                .tag("topic", "engagement.ratings.v1")
                 .tag("consumer_group", "recommendation-service-dlt-group")
                 .counter()
                 .count()).isEqualTo(1.0);

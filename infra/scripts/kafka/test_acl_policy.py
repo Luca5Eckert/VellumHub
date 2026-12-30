@@ -41,7 +41,8 @@ class KafkaAclPolicyTest(unittest.TestCase):
         self.assertNotIn("engagement.ratings.v1", self.policy["recommendation_service"]["publish"])
 
     def test_book_lifecycle_has_no_legacy_grants(self):
-        retired = {"created-book", "updated-book", "deleted-book"}
+        retired = {"created-book", "updated-book", "deleted-book", "created-rating", "updated-rating",
+                   "created-reading-progress", "updated-reading-progress", "user-reaction-changed"}
         for rights in self.policy.values():
             for names in rights.values():
                 self.assertTrue(retired.isdisjoint(names))

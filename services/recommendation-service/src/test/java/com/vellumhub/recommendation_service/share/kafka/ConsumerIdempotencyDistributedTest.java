@@ -45,8 +45,7 @@ import static org.mockito.Mockito.*;
  * define correctness; mocks are limited to deterministic embedding inference.
  */
 @Tag("distributed")
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK,
-        properties = "app.kafka.legacy-consumers.enabled=false")
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 class ConsumerIdempotencyDistributedTest extends DistributedIntegrationTestSupport {
     @Autowired private ApplyBookEventUseCase books;
     @Autowired private ProcessOrderedReadingProgressUseCase progress;

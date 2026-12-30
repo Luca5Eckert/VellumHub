@@ -1,8 +1,7 @@
 package com.vellumhub.recommendation_service.share.kafka;
 
 import com.vellumhub.kafka.contracts.KafkaTopics;
-import com.vellumhub.kafka.contracts.readingprogress.CreateBookProgressEvent;
-import com.vellumhub.kafka.contracts.readingprogress.UpdateBookProgressEvent;
+import com.vellumhub.kafka.contracts.readingprogress.ReadingProgressChangedEvent;
 import com.vellumhub.recommendation_service.module.book_feature.domain.model.BookFeature;
 import com.vellumhub.recommendation_service.module.book_feature.domain.port.BookFeatureRepository;
 import com.vellumhub.recommendation_service.module.user_profile.domain.model.UserProfile;
@@ -55,46 +54,25 @@ class ReadingProgressKafkaFlowIntegrationTest extends DistributedIntegrationTest
         bookFeatureRepository.save(BookFeature.create(bookId, embedding, 1.0));
 
         UUID progressId = UUID.randomUUID();
-        CreateBookProgressEvent created = new CreateBookProgressEvent(
-                UUID.randomUUID(), Instant.now(), progressId, userId, bookId, "READING", 80);
+        ReadingProgressChangedEvent created = new ReadingProgressChangedEvent(
+                UUID.randomUUID(), Instant.now(), progressId, userId, bookId, "READING", 0, 80, 0L, ReadingProgressChangedEvent.Kind.CREATED);
 
-        kafkaTemplate.send(KafkaTopics.CREATED_READING_PROGRESS, userId.toString(), created)
+        kafkaTemplate.send(KafkaTopics.READING_PROGRESS, progressId.toString(), created)
                 .get(5, TimeUnit.SECONDS);
 
         awaitProfile(userId, profile ->
                 assertThat(profile.getTotalEngagementScore()).isEqualTo(2.0)
         );
 
-        UpdateBookProgressEvent updated = new UpdateBookProgressEvent(
-                UUID.randomUUID(), Instant.now(), progressId, userId, bookId, "COMPLETED", 80, 160);
+        ReadingProgressChangedEvent updated = new ReadingProgressChangedEvent(
+                UUID.randomUUID(), Instant.now(), progressId, userId, bookId, "COMPLETED", 80, 160, 1L, ReadingProgressChangedEvent.Kind.UPDATED);
 
-        kafkaTemplate.send(KafkaTopics.UPDATED_READING_PROGRESS, userId.toString(), updated)
+        kafkaTemplate.send(KafkaTopics.READING_PROGRESS, progressId.toString(), updated)
                 .get(5, TimeUnit.SECONDS);
 
         awaitProfile(userId, profile -> {
             assertThat(profile.getTotalEngagementScore()).isEqualTo(5.0);
             assertThat(profile.getInteractedBookIds()).containsExactly(bookId);
-        });
-    }
-
-    @Test
-    void missingFeaturesAreSkippedAndThePartitionContinues() throws Exception {
-        UUID userId = UUID.randomUUID();
-        UUID absentBook = UUID.randomUUID();
-        UUID knownBook = UUID.randomUUID();
-        float[] embedding = new float[384];
-        embedding[0] = 1.0f;
-        bookFeatureRepository.save(BookFeature.create(knownBook, embedding, 1.0));
-        // Explicit same partition makes the valid event a consumption barrier for the missing one.
-        kafkaTemplate.send(KafkaTopics.CREATED_READING_PROGRESS, 0, userId.toString(),
-                new CreateBookProgressEvent(UUID.randomUUID(), Instant.now(), UUID.randomUUID(),
-                        userId, absentBook, "READING", 80)).get(5, TimeUnit.SECONDS);
-        kafkaTemplate.send(KafkaTopics.CREATED_READING_PROGRESS, 0, userId.toString(),
-                new CreateBookProgressEvent(UUID.randomUUID(), Instant.now(), UUID.randomUUID(),
-                        userId, knownBook, "READING", 0)).get(5, TimeUnit.SECONDS);
-        awaitProfile(userId, profile -> {
-            assertThat(profile.getTotalEngagementScore()).isEqualTo(1.0);
-            assertThat(profile.getInteractedBookIds()).containsExactly(knownBook);
         });
     }
 

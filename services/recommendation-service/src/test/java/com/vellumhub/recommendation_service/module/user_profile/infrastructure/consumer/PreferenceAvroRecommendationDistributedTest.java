@@ -49,7 +49,7 @@ import static org.mockito.Mockito.when;
 @Tag("preference-avro-e2e")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK, properties = {
         "app.kafka.json-listeners.enabled=false",
-        "app.kafka.legacy-consumers.enabled=false",
+
         "app.user-preference.json.consumer-enabled=false",
         "app.user-preference.avro.consumer-enabled=true",
         "app.kafka.recovery.max-retries=0"

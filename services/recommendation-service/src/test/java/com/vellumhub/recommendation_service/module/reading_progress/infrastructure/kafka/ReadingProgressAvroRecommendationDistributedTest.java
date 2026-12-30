@@ -47,7 +47,7 @@ import static org.mockito.Mockito.*;
 @Tag("distributed")
 @Tag("reading-avro-e2e")
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.MOCK,
-        properties={"app.kafka.legacy-consumers.enabled=false",
+        properties={
                 "app.reading-progress.avro.consumer-enabled=true",
                 "app.kafka.recovery.max-retries=0","spring.kafka.listener.concurrency=1"})
 class ReadingProgressAvroRecommendationDistributedTest extends DistributedIntegrationTestSupport {

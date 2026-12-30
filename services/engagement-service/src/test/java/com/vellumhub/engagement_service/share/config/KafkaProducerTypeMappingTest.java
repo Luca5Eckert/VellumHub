@@ -23,8 +23,8 @@ class KafkaProducerTypeMappingTest {
         String typeMapping = properties.getProperty("spring.kafka.producer.properties.spring.json.type.mapping");
 
         assertThat(typeMapping)
-                .contains("create_rating_event:com.vellumhub.kafka.contracts.engagement.CreatedRatingEvent")
-                .contains("update_rating_event:com.vellumhub.kafka.contracts.engagement.UpdatedRatingEvent")
+                .contains("rating_created_event:com.vellumhub.kafka.contracts.engagement.RatingCreatedEvent")
+                .contains("rating_updated_event:com.vellumhub.kafka.contracts.engagement.RatingUpdatedEvent")
                 .contains("reaction_changed_event:com.vellumhub.kafka.contracts.engagement.ReactionChangedEvent");
     }
 }

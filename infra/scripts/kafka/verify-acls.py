@@ -99,9 +99,9 @@ def main():
     publish("catalog_service", dlt, False)
 
     # Retry namespaces are private to the specific consumer service.
-    retry = "created-reading-progress-retry-3000"
-    publish("engagement_service", retry, True)
-    consume("engagement_service", retry, "engagement-service-retry-0", True)
+    retry = "created-user-preference-retry-3000"
+    publish("recommendation_service", retry, True)
+    consume("recommendation_service", retry, "recommendation_service_group-retry-0", True)
     publish("user_service", retry, False)
     print("SEC-14: authorized publish/subscribe, denied cross-service access, "
           "and DLT/retry ACLs verified without JWTs")

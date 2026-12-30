@@ -26,9 +26,7 @@ Recommendation has isolated Avro listener groups `recommendation-service-ratings
 | Engagement producer / Recommendation consumer | `ENGAGEMENT_AVRO_REGISTRY_URL` | local ccompat URL |
 | Recommendation | `ENGAGEMENT_RATINGS_AVRO_CONSUMER_ENABLED` | `false` |
 | Recommendation | `ENGAGEMENT_REACTIONS_AVRO_CONSUMER_ENABLED` | `false` |
-| Recommendation | `KAFKA_LEGACY_CONSUMERS_ENABLED` | `true` |
 
-**Important:** `KAFKA_LEGACY_CONSUMERS_ENABLED` is shared with other legacy listeners; do not flip it for a single stream without confirming Book and Reading Progress have already completed their own cutover. If legacy and Avro consumers both subscribe to facts representing the same business transaction, confirm a single effect in the durable checkpoint ledger before proceeding.
 
 ## Preflight: go / no-go
 

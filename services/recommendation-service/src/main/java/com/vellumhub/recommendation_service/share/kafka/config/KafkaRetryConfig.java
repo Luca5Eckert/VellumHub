@@ -59,14 +59,7 @@ public class KafkaRetryConfig {
                 .fixedBackOff(retryBackoffMs)
                 .doNotRetryOnDltFailure()
                 .autoStartDltHandler(false)
-                .includeTopics(List.of(
-                        KafkaTopics.CREATED_RATING,
-                        KafkaTopics.UPDATED_RATING,
-                        KafkaTopics.CREATED_USER_PREFERENCE,
-                        KafkaTopics.CREATED_READING_PROGRESS,
-                        KafkaTopics.UPDATED_READING_PROGRESS,
-                        KafkaTopics.USER_REACTION_CHANGED
-                ))
+                .includeTopics(List.of(KafkaTopics.CREATED_USER_PREFERENCE))
                 .create(retryTopicKafkaTemplate(kafkaProperties));
     }
 

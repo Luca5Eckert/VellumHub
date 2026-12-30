@@ -28,7 +28,6 @@ class FreshInstallTest(unittest.TestCase):
                 if key.endswith("REGISTRY_URL"):
                     self.assertEqual(REGISTRY_URL, val)
         env = config["services"]["recommendation-service"]["environment"]
-        self.assertEqual("false", env["KAFKA_LEGACY_CONSUMERS_ENABLED"])
         for name in ("engagement-service", "recommendation-service"):
             self.assertEqual("false", config["services"][name]["environment"]["KAFKA_JSON_LISTENERS_ENABLED"])
 

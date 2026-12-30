@@ -39,26 +39,7 @@ The identity registries need an explicit retention policy before compaction or d
 
 ## Legacy topics and controlled cutover
 
-Legacy listeners in Recommendation still include `created/updated-reading-progress`, `created/updated-rating` and `user-reaction-changed`. Some legacy listeners apply deltas without durable revision/identity checkpoints. They are **not** covered by this guarantee.
-
-A compatibility setting controls those listeners:
-
-```properties
-app.kafka.legacy-consumers.enabled=${KAFKA_LEGACY_CONSUMERS_ENABLED:true}
-```
-
-The default remains `true` to avoid silently dropping messages in deployments that have not migrated. Do not leave legacy and canonical producers/listeners processing the **same logical mutation** at the same time. Those event IDs and representations do not provide a universal cross-topic deduplication contract.
-
-Recommended deployment sequence (repeat for each bounded-context stream):
-
-1. Inventory active producers, consumer groups, lag and destination read-model state. Prepare a rollback procedure.
-2. Provision canonical topics and type aliases, and apply Recommendation V2/V3/V4 migrations. Deploy canonical consumers before enabling canonical producers.
-3. Freeze affected legacy writers, drain relevant legacy topics and retries, then record consumer lag and consistency checkpoints. Quarantine/reconcile any outstanding legacy DLT records separately.
-4. Apply Catalog/Engagement baseline migrations and enable the versioned Outbox producers as documented in `BOOK_EVENTS.md` and `ENGAGEMENT_EVENTS.md`.
-5. Disable Recommendation legacy consumers by setting `KAFKA_LEGACY_CONSUMERS_ENABLED=false` and restart/deploy as appropriate. Coordinate with Engagement legacy listeners separately.
-6. Resume writers. Confirm baselines applied, newer revisions advance and the read model converges. Monitor consumer lag, exceptions, outbox backlog and duplicate counters. Only then retire old topic contracts.
-
-A runtime property change alone does not drain old messages or reconcile already duplicated profile weights. If overlap occurred, reconstruct affected read models from authoritative facts rather than applying an arbitrary compensating event. **Do not mark production cutover complete solely because code was merged.**
+Before upgrading, freeze affected writers and drain the previous split topics and retry queues on the old release. Reconcile outstanding DLT records, retain offsets, and verify the ordered checkpoints before restarting writers. The only remaining independent JSON retry route is user preferences. Never run parallel representations of the same mutation without a coordinated migration.
 
 ## Kafka listener payload binding
 

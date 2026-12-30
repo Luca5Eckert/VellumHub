@@ -47,7 +47,7 @@ import static org.mockito.Mockito.*;
 @Tag("distributed")
 @Tag("engagement-avro-e2e")
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.MOCK, properties={
-        "app.kafka.legacy-consumers.enabled=false",
+
         "app.engagement.ratings.avro.consumer-enabled=true",
         "app.engagement.reactions.avro.consumer-enabled=true",
         "app.kafka.recovery.max-retries=0",

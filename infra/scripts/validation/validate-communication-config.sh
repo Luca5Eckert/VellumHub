@@ -129,7 +129,7 @@ echo -e "${BLUE}Test 6: Kafka Event Consumers${NC}"
 consumers=(
     "OrderedBookEventConsumer"
     "OrderedBookAvroConsumer"
-    "CreatedRatingConsumerEvent"
+    "OrderedEngagementEventConsumer"
 )
 
 for consumer in "${consumers[@]}"; do

@@ -3,8 +3,6 @@
     "publish": [
       "book-events",
       "reading-progress-events",
-      "created-reading-progress",
-      "updated-reading-progress",
       "book-events.avro",
       "reading-progress-events.avro"
     ],
@@ -27,24 +25,16 @@
     "publish": [
       "engagement.ratings.v1",
       "engagement.reactions.v1",
-      "created-rating",
-      "updated-rating",
-      "user-reaction-changed",
       "engagement.ratings.v1.avro",
       "engagement.reactions.v1.avro"
     ],
     "subscribe": [
       "book-events",
       "reading-progress-events",
-      "created-reading-progress",
-      "updated-reading-progress",
       "book-events.avro",
       "reading-progress-events.avro"
     ],
-    "legacy_retry": [
-      "created-reading-progress",
-      "updated-reading-progress"
-    ],
+    "legacy_retry": [],
     "ordered_dlt": [
       "book-events",
       "reading-progress-events",
@@ -65,12 +55,7 @@
       "reading-progress-events",
       "engagement.ratings.v1",
       "engagement.reactions.v1",
-      "created-rating",
-      "updated-rating",
       "created-user-preference",
-      "created-reading-progress",
-      "updated-reading-progress",
-      "user-reaction-changed",
       "book-events.avro",
       "reading-progress-events.avro",
       "engagement.ratings.v1.avro",
@@ -78,12 +63,7 @@
       "user-preference-events.avro"
     ],
     "legacy_retry": [
-      "created-rating",
-      "updated-rating",
-      "created-user-preference",
-      "created-reading-progress",
-      "updated-reading-progress",
-      "user-reaction-changed"
+      "created-user-preference"
     ],
     "ordered_dlt": [
       "book-events",

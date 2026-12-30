@@ -27,7 +27,7 @@ Every live fact contains immutable eventId, occurredAt, the persisted aggregate 
 3. Provision engagement.ratings.v1 and engagement.reactions.v1; keep partition count stable during cutover.
 4. Check pre-existing duplicate (userId,bookId) ratings; resolve before applying the unique index in Engagement V8.
 5. Apply Engagement V8, recording baselines of preexisting Rating and Reaction. Enable the relay after consumers are ready. Reopen writers.
-6. Disable Recommendation legacy rating/reaction listeners via `KAFKA_LEGACY_CONSUMERS_ENABLED=false` after the drain; verify baselines, live CREATE/UPDATE/DELETE, duplicate redelivery, outbox backlog and consumer lag. Retire legacy code only after checking convergence.
+6. Verify the previous release drained all split rating and reaction topics before upgrading. Retain offsets for rollback.
 
 **ReadingSessionEntry** is a read projection of a Catalog-owned Reading Progress event already protected by the Catalog Outbox. It must not be republished as a redundant Engagement event absent a distinct downstream use case.
 

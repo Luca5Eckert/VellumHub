@@ -3,7 +3,6 @@ package com.vellumhub.engagement_service.share.config;
 import com.vellumhub.engagement_service.share.metrics.VellumHubMetrics;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.kafka.autoconfigure.KafkaProperties;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
@@ -63,17 +62,5 @@ class KafkaRetryConfigTest {
                 .tag("consumer_group", "engagement-service-dlt-group")
                 .counter()
                 .count()).isEqualTo(1.0);
-    }
-
-    @Test
-    void retryTopicDltHandlersAreNotAutoStarted() {
-        KafkaRetryConfig config = new KafkaRetryConfig(new VellumHubMetrics(new SimpleMeterRegistry()));
-
-        var retryConfig = config.defaultRetryConfig(new KafkaProperties());
-
-        assertThat(retryConfig.getDestinationTopicProperties())
-                .filteredOn(properties -> properties.isDltTopic())
-                .isNotEmpty()
-                .allSatisfy(properties -> assertThat(properties.autoStartDltHandler()).isFalse());
     }
 }

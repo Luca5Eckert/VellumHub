@@ -71,7 +71,7 @@ import static org.mockito.Mockito.when;
 @Tag("distributed")
 @Tag("preference-avro-e2e")
 @SpringBootTest(classes = RecommendationServiceApplication.class, webEnvironment = SpringBootTest.WebEnvironment.MOCK,
-        properties = {"app.kafka.json-listeners.enabled=false", "app.kafka.legacy-consumers.enabled=false",
+        properties = {"app.kafka.json-listeners.enabled=false",
                 "app.user-preference.json.consumer-enabled=false", "app.user-preference.avro.consumer-enabled=true"})
 class UserPreferenceAvroE2ETest extends RecommendationE2ETestSupport {
     private static final String TOPIC = KafkaTopics.USER_PREFERENCE_EVENTS_AVRO;

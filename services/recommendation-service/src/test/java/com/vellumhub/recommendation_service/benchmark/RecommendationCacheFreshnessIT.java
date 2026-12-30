@@ -2,7 +2,7 @@ package com.vellumhub.recommendation_service.benchmark;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vellumhub.kafka.contracts.KafkaTopics;
-import com.vellumhub.kafka.contracts.engagement.CreatedRatingEvent;
+import com.vellumhub.kafka.contracts.engagement.RatingCreatedEvent;
 import com.vellumhub.recommendation_service.support.DistributedIntegrationTestSupport;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
@@ -86,9 +86,9 @@ class RecommendationCacheFreshnessIT extends DistributedIntegrationTestSupport {
         assertThat(before).isNotEqualTo(targetBook);
         assertThat(firstBook(user)).isEqualTo(before); // HIT: warm before event
 
-        kafka.send(KafkaTopics.CREATED_RATING, user.toString(),
-                new CreatedRatingEvent(id("cache-freshness-event"), Instant.now(), 471122L,
-                        user, signalBook, null, 5, false)).get(5, TimeUnit.SECONDS);
+        kafka.send(KafkaTopics.ENGAGEMENT_RATINGS, "471122",
+                new RatingCreatedEvent(id("cache-freshness-event"), Instant.now(), 471122L,
+                        user, signalBook, 5, 0L)).get(5, TimeUnit.SECONDS);
 
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
         UUID observed = before;

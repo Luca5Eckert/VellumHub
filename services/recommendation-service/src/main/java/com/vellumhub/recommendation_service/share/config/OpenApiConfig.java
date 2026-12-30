@@ -61,11 +61,11 @@ public class OpenApiConfig {
                                 
                                 ## Event Consumption
                                 This service consumes events from:
-                                - `created-book`: Create book feature vectors
-                                - `updated-book`: Update book feature vectors
-                                - `deleted-book`: Remove book feature vectors
-                                - `created-rating`: Learn from a first rating
-                                - `updated-rating`: Apply the explicit old-stars to new-stars transition
+                                - `book-events` (creation): Create book feature vectors
+                                - `book-events` (update): Update book feature vectors
+                                - `book-events` (deletion): Remove book feature vectors
+                                - `engagement.ratings.v1` (creation): Learn from a first rating
+                                - `engagement.ratings.v1` (update): Apply the explicit old-stars to new-stars transition
                                 """)
                         .version("1.0.0")
                         .contact(new Contact()

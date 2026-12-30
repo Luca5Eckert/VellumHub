@@ -1,10 +1,8 @@
 package com.vellumhub.kafka.contracts;
 
-import com.vellumhub.kafka.contracts.engagement.CreatedRatingEvent;
+import com.vellumhub.kafka.contracts.engagement.RatingCreatedEvent;
 import com.vellumhub.kafka.contracts.engagement.ReactionChangedEvent;
-import com.vellumhub.kafka.contracts.engagement.UpdatedRatingEvent;
-import com.vellumhub.kafka.contracts.readingprogress.CreateBookProgressEvent;
-import com.vellumhub.kafka.contracts.readingprogress.UpdateBookProgressEvent;
+import com.vellumhub.kafka.contracts.engagement.RatingUpdatedEvent;
 import com.vellumhub.kafka.contracts.user.CreateUserPreferenceEvent;
 import org.junit.jupiter.api.Test;
 
@@ -20,25 +18,19 @@ class KafkaContractsTest {
 
     @Test
     void shouldExposeCanonicalTopicNames() {
+        assertEquals("reading-progress-events", KafkaTopics.READING_PROGRESS);
+        assertEquals("engagement.ratings.v1", KafkaTopics.ENGAGEMENT_RATINGS);
+        assertEquals("engagement.reactions.v1", KafkaTopics.ENGAGEMENT_REACTIONS);
         assertEquals("book-events", KafkaTopics.BOOK_EVENTS);
-        assertEquals("created-rating", KafkaTopics.CREATED_RATING);
-        assertEquals("updated-rating", KafkaTopics.UPDATED_RATING);
-        assertEquals("user-reaction-changed", KafkaTopics.USER_REACTION_CHANGED);
         assertEquals("created-user-preference", KafkaTopics.CREATED_USER_PREFERENCE);
-        assertEquals("created-reading-progress", KafkaTopics.CREATED_READING_PROGRESS);
-        assertEquals("updated-reading-progress", KafkaTopics.UPDATED_READING_PROGRESS);
         assertEquals(".*-dlt", KafkaTopics.DLT_PATTERN);
         assertEquals("-dlt", KafkaTopics.DLT_SUFFIX);
     }
 
     @Test
     void shouldExposeCanonicalTypeAliases() {
-        assertEquals("create_rating_event", KafkaTypeAliases.CREATE_RATING_EVENT);
-        assertEquals("update_rating_event", KafkaTypeAliases.UPDATE_RATING_EVENT);
         assertEquals("reaction_changed_event", KafkaTypeAliases.REACTION_CHANGED_EVENT);
         assertEquals("created_user_preference", KafkaTypeAliases.CREATED_USER_PREFERENCE);
-        assertEquals("create_book_progress_event", KafkaTypeAliases.CREATE_BOOK_PROGRESS_EVENT);
-        assertEquals("update_book_progress_event", KafkaTypeAliases.UPDATE_BOOK_PROGRESS_EVENT);
     }
 
     @Test
@@ -61,10 +53,8 @@ class KafkaContractsTest {
         UUID progressId = UUID.randomUUID();
         List<String> genres = List.of("Fantasy");
 
-        assertNotNull(new CreateBookProgressEvent(progressId, userId, bookId, "READING", 1));
-        assertNotNull(new UpdateBookProgressEvent(progressId, userId, bookId, "READING", 1, 2));
-        assertNotNull(new CreatedRatingEvent(eventId, occurredAt, 10L, userId, bookId, null, 5, false));
-        assertNotNull(new UpdatedRatingEvent(eventId, occurredAt, 10L, userId, bookId, 3, 5, true));
+        assertNotNull(new RatingCreatedEvent(eventId, occurredAt, 10L, userId, bookId, 5, 0L));
+        assertNotNull(new RatingUpdatedEvent(eventId, occurredAt, 10L, userId, bookId, 3, 5, true, 1L));
         assertNotNull(new ReactionChangedEvent(eventId, occurredAt, 20L, userId, bookId, "POSITIVE", "VERY_POSITIVE"));
         assertNotNull(new CreateUserPreferenceEvent(userId, genres, "About"));
     }
@@ -76,15 +66,13 @@ class KafkaContractsTest {
         UUID userId = UUID.randomUUID();
         UUID bookId = UUID.randomUUID();
 
-        CreatedRatingEvent event = new CreatedRatingEvent(
+        RatingCreatedEvent event = new RatingCreatedEvent(
                 eventId,
                 occurredAt,
                 42L,
                 userId,
                 bookId,
-                null,
-                4,
-                false
+                4, 0L
         );
 
         assertEquals(eventId, event.eventId());
@@ -92,9 +80,8 @@ class KafkaContractsTest {
         assertEquals(42L, event.ratingId());
         assertEquals(userId, event.userId());
         assertEquals(bookId, event.bookId());
-        assertNull(event.oldStars());
-        assertEquals(4, event.newStars());
-        assertEquals(false, event.reviewChanged());
+        assertEquals(0L, event.revision());
+        assertEquals(4, event.stars());
     }
 
     @Test

@@ -10,7 +10,7 @@ public abstract class RecommendationE2ETestSupport extends KafkaPgvectorIntegrat
 
     private static final String PRODUCER_TYPE_MAPPINGS = String.join(",",
             "book_changed_event:com.vellumhub.kafka.contracts.book.BookChangedEvent",
-            "create_rating_event:com.vellumhub.kafka.contracts.engagement.CreatedRatingEvent"
+            "rating_created_event:com.vellumhub.kafka.contracts.engagement.RatingCreatedEvent"
     );
 
     @DynamicPropertySource

@@ -12,12 +12,9 @@ import org.springframework.test.context.DynamicPropertySource;
 public abstract class DistributedIntegrationTestSupport extends KafkaPgvectorIntegrationTestSupport {
 
     private static final String PRODUCER_TYPE_MAPPINGS = String.join(",",
-            "create_rating_event:com.vellumhub.kafka.contracts.engagement.CreatedRatingEvent",
-            "create_book_progress_event:com.vellumhub.kafka.contracts.readingprogress.CreateBookProgressEvent",
-            "update_book_progress_event:com.vellumhub.kafka.contracts.readingprogress.UpdateBookProgressEvent",
-            "update_rating_event:com.vellumhub.kafka.contracts.engagement.UpdatedRatingEvent",
             "book_changed_event:com.vellumhub.kafka.contracts.book.BookChangedEvent",
             "reading_progress_changed_event:com.vellumhub.kafka.contracts.readingprogress.ReadingProgressChangedEvent",
+            "rating_updated_event:com.vellumhub.kafka.contracts.engagement.RatingUpdatedEvent",
             "rating_created_event:com.vellumhub.kafka.contracts.engagement.RatingCreatedEvent"
     );
 
