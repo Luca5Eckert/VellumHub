@@ -8,6 +8,7 @@ Never pass passwords as CLI arguments (shell history/process listing).
 import os
 from pathlib import Path
 import re
+import secrets
 import sys
 
 NAMES = {
@@ -54,6 +55,8 @@ def main():
         values[identity] = value
     if len(set(values.values())) != len(values):
         raise ValueError("Service/broker passwords must be unique")
+    # Disposable negative control. Never add this identity to the ACL policy.
+    values["acl_probe"] = secrets.token_urlsafe(36)
     output.mkdir(mode=0o700, parents=True, exist_ok=True)
     os.chmod(output, 0o700)
     # KafkaServer requires ONE JAAS stanza; all options precede its semicolon.
@@ -73,7 +76,8 @@ def main():
             config = ("KAFKA_SECURITY_PROTOCOL=SASL_PLAINTEXT\n"
                       "KAFKA_SASL_MECHANISM=PLAIN\n"
                       "KAFKA_SASL_JAAS_CONFIG=" + jaas(name, password) + "\n")
-        write_private(output, target, config)
+        if name != "acl_probe":
+            write_private(output, target, config)
         if name != "kafka_admin":
             kafka_client = ("security.protocol=SASL_PLAINTEXT\n"
                             "sasl.mechanism=PLAIN\n"

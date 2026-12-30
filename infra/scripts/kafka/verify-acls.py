@@ -53,7 +53,7 @@ def publish(name, topic, permitted):
                                  + name + " topic=" + topic)
 
 
-def consume(name, topic, group, permitted):
+def consume(name, topic, group, permitted, *, denial=None):
     cmd = ["kafka-console-consumer", "--bootstrap-server", BOOTSTRAP,
            "--consumer.config", client(name), "--topic", topic,
            "--group", group, "--from-beginning", "--max-messages", "1",
@@ -67,6 +67,8 @@ def consume(name, topic, group, permitted):
         # A timeout alone is NOT evidence of denial. Require broker authorization
         # rejection, never consider an empty topic a negative ACL proof.
         error = (result.stderr + result.stdout).lower()
+        if MARKER in result.stdout or (denial and denial not in error):
+            raise AssertionError("Unexpected access or wrong ACL denial")
         if not any(term in error for term in
                    ("authorizationexception", "authorization failed",
                     "not authorized", "topic authorization", "group authorization")):
@@ -79,9 +81,13 @@ def main():
     publish("catalog_service", "book-events.avro", True)
     consume("recommendation_service", "book-events.avro", "recommendation-service-book-avro", True)
     consume("engagement_service", "book-events.avro", "engagement-service-book-avro", True)
+    # Authenticated but absent from the policy. A bad password must fail the smoke.
+    publish("acl_probe", "book-events.avro", False)
+    consume("acl_probe", "book-events.avro", "engagement-service-book-avro", False)
     publish("user_service", "book-events.avro", False)
     publish("recommendation_service", "book-events.avro", False)
-    consume("recommendation_service", "book-events.avro", "engagement-service-book-avro", False)
+    consume("recommendation_service", "book-events.avro", "engagement-service-book-avro", False,
+            denial="groupauthorizationexception")
     consume("recommendation_service", "created-user-preference", "recommendation-service", True)
     publish("engagement_service", "engagement.ratings.v1", True)
     consume("recommendation_service", "engagement.ratings.v1", "recommendation-service", True)
@@ -97,6 +103,17 @@ def main():
     publish("engagement_service", dlt, True)
     consume("engagement_service", dlt, "engagement-service-dlt-group", True)
     publish("catalog_service", dlt, False)
+
+    source = "user-preference-events.avro"
+    publish("user_service", source, True)
+    consume("recommendation_service", source, "recommendation-service-preferences-avro", True)
+    consume("engagement_service", source, "engagement-service-book-avro", False,
+            denial="topicauthorizationexception")
+    quarantine = source + ".recommendation-service-dlt"
+    publish("recommendation_service", quarantine, True)
+    consume("recommendation_service", quarantine, "recommendation-service-dlt-group", True)
+    publish("engagement_service", quarantine, False)
+    publish("user_service", quarantine, False)
 
     # Retry namespaces are private to the specific consumer service.
     retry = "created-book-retry-3000"

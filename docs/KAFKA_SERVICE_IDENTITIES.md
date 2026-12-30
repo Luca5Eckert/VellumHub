@@ -185,3 +185,18 @@ python infra/scripts/kafka/verify-operator-replay.py
 
 See [Kafka recovery](KAFKA_RECOVERY_RUNBOOK.md) and
 [Kafka monitoring](KAFKA_MONITORING.md).
+
+### SEC-14 negative control
+
+Regenerate disposable credentials before running the broker smoke. The generator
+creates an authenticated local `acl_probe` with a fresh random password and
+**no grants**. Only the CLI fixture receives its client config. Never deploy this
+identity to a managed broker. The smoke requires an authorization rejection on
+both send and receive. Authentication failure or timeout fails the check.
+
+On the preference Avro stream, User publishes and Recommendation reads with
+`recommendation-service-preferences-avro`. Only Recommendation writes and reads
+its ordered diagnostic DLT. The test isolates topic denial with an allowed
+Engagement group and group denial with a shared Book topic. Run only against
+a disposable broker because the sentinels are transport bytes, not domain events.
+Use the separate replay workflow above to check payload identity and audit.
