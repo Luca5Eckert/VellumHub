@@ -283,3 +283,50 @@ Alloy forwards log bodies without redaction. JSON formatting and low-cardinality
 | `docs/OBSERVABILITY_RUNBOOKS.md` | Operational investigation guides linked from alerts. |
 
 There are no manual domain spans; metrics use Prometheus/Micrometer.
+
+## OBS-09 acceptance
+
+Use a quiet, disposable Compose project prepared per the root README. The
+overlay enables two targeted DEBUG loggers for this exercise. Use synthetic
+data only. Never copy request bodies, headers or raw logs into evidence.
+
+```bash
+docker compose -f compose.yaml -f infra/compose/observability-proof.yaml --profile observability up -d --build
+python3 infra/scripts/validation/verify-observability.py --e2e --timeout 600
+```
+
+Wait for READY. Using Postman's Catalog request with a synthetic ADMIN and
+`catalog:write`, POST one valid book to `/api/v1/catalog/books` (201) or PUT
+an existing fixture to `/api/v1/catalog/books/{id}`. The check takes a counter
+baseline, then requires an increase, a new projection log and its Tempo trace.
+It targets the standard Book listener. The optional fresh Avro overlay has a
+different consumer without that diagnostic logger. Do not infer coverage there.
+The HTTP probe independently checks a 401, a counter increase and the same
+trace ID in Gateway logs and Tempo. Prometheus UP for the exact internal URL
+is the Docker-network actuator check. A partial run cannot pass acceptance.
+
+For each additional scenario below, isolate one operation per window. Compare
+the named counter before and after two scrapes, inspect Loki with
+`{service="<service>"} |= "<trace_id>"` and open the ID in Tempo. For HTTP,
+send a new sampled W3C traceparent per request. For Kafka, inspect producer and
+consumer spans and links. Record split traces separately and inspect agent
+propagation and outbox header restoration before claiming a continuous trace.
+
+| Action | Service | Prometheus counter | Grafana / runbook signal |
+|---|---|---|---|
+| Protected profile without credentials | gateway-service | http_server_requests_seconds_count{status="401"} | Gateway HTTP / GatewayUnavailable |
+| Register user | user-service | vellumhub_users_total | Overview / PrometheusTargetDown |
+| Create or update book | catalog-service | vellumhub_books_total or vellumhub_books_updated_total | Overview / KafkaPublishFailures |
+| Update reading progress | catalog-service | vellumhub_reading_progress_updated_total | Overview / KafkaPublishFailures |
+| Rate a book | engagement-service | vellumhub_ratings_total | Overview / KafkaPublishFailures |
+| Change reaction | engagement-service | vellumhub_reactions_changed_total | Overview / KafkaPublishFailures |
+| Consume Book change | recommendation-service | vellumhub_kafka_events_consumed_total{topic="book-events"} | Kafka Flow / KafkaConsumerLagHigh |
+| Request recommendations | recommendation-service | vellumhub_recommendations_requested_total | Recommendation Health / RecommendationEmptyResultsHigh |
+| Controlled quarantine on isolated fixture only | recommendation-service | vellumhub_kafka_dlt_events_total | Kafka Flow / KafkaDltEventsDetected |
+
+Use the [alert guides](OBSERVABILITY_RUNBOOKS.md) and [ordered recovery procedure](KAFKA_RECOVERY_RUNBOOK.md).
+Skip DLT injection without an isolated fixture. Record SHA, UTC window, action,
+HTTP status, counter delta, trace IDs, dashboard and PASS/FAIL/NOT RUN per row.
+Missing logs or absent series are gaps. Check label keys for IDs and inspect
+redaction locally. Stop on suspected secrets. Restore normal logging by running
+the base Compose up command without the proof overlay.

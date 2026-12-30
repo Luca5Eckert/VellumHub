@@ -1,0 +1,8 @@
+# Disposable local traffic only. Enable just the two existing diagnostic loggers.
+services:
+  gateway-service:
+    environment:
+      SPRING_APPLICATION_JSON: '{"logging.level.org.springframework.web.server.adapter.HttpWebHandlerAdapter":"DEBUG"}'
+  recommendation-service:
+    environment:
+      SPRING_APPLICATION_JSON: '{"logging.level.com.vellumhub.recommendation_service.module.book_event.infrastructure.kafka.OrderedBookEventConsumer":"DEBUG"}'
