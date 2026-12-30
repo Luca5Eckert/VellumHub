@@ -40,7 +40,12 @@ class KafkaAclPolicyTest(unittest.TestCase):
         self.assertIn("engagement.ratings.v1", self.policy["recommendation_service"]["subscribe"])
         self.assertNotIn("engagement.ratings.v1", self.policy["recommendation_service"]["publish"])
 
-    def test_book_lifecycle_has_no_legacy_grants(self):
+    def test_only_preferences_have_independent_retry(self):
+        with_retry = {user: rights["legacy_retry"] for user, rights in self.policy.items()
+                      if rights["legacy_retry"]}
+        self.assertEqual(with_retry, {"recommendation_service": ["created-user-preference"]})
+
+    def test_ordered_streams_have_no_legacy_grants(self):
         retired = {"created-book", "updated-book", "deleted-book", "created-rating", "updated-rating",
                    "created-reading-progress", "updated-reading-progress", "user-reaction-changed"}
         for rights in self.policy.values():

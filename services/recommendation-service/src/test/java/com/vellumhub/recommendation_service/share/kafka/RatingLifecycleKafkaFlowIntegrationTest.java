@@ -63,7 +63,7 @@ class RatingLifecycleKafkaFlowIntegrationTest extends DistributedIntegrationTest
                 2, 0L
         );
 
-        kafkaTemplate.send(KafkaTopics.ENGAGEMENT_RATINGS, "1", created)
+        kafkaTemplate.send(KafkaTopics.ENGAGEMENT_RATINGS, userId.toString(), created)
                 .get(5, TimeUnit.SECONDS);
 
         awaitProfile(userId, profile ->
@@ -81,7 +81,7 @@ class RatingLifecycleKafkaFlowIntegrationTest extends DistributedIntegrationTest
                 false, 1L
         );
 
-        kafkaTemplate.send(KafkaTopics.ENGAGEMENT_RATINGS, "1", updated)
+        kafkaTemplate.send(KafkaTopics.ENGAGEMENT_RATINGS, userId.toString(), updated)
                 .get(5, TimeUnit.SECONDS);
 
         awaitProfile(userId, profile -> {

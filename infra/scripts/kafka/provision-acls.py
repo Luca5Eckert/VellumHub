@@ -38,6 +38,10 @@ def main():
                        "engagement_service", "recommendation_service"}:
         raise ValueError("SEC-14 principal inventory changed; review ACLs first")
 
+    retries = {user: rights["legacy_retry"] for user, rights in policy.items() if rights["legacy_retry"]}
+    if retries != {"recommendation_service": ["created-user-preference"]}:
+        raise ValueError("Unexpected independent retry topology")
+
     # Precreate known domain streams and service DLTs before startup.
     topics = set()
     for user, rights in policy.items():
@@ -68,8 +72,9 @@ def main():
                   ["Read", "Write", "Describe", "Create"])
         for group in rights["groups"]:
             grant(user, "group", group, ["Read"])
-            # Spring RetryTopic generates groups based on the listener group.
-            grant(user, "group", group + "-retry", ["Read"], "prefixed")
+        # Only preference compatibility still uses Spring RetryTopic.
+        if rights["legacy_retry"]:
+            grant(user, "group", "recommendation_service_group-retry", ["Read"], "prefixed")
         if rights["publish"] or rights["legacy_retry"] or rights["ordered_dlt"]:
             # Kafka idempotent producers require a cluster capability, but
             # this does NOT grant permission to write to other topics.

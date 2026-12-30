@@ -20,8 +20,8 @@ publishing still requires topic-specific `Write`.
 | --- | --- | --- | --- |
 | `catalog_service` | `book-events`, `book-events.avro`, `reading-progress-events`, `reading-progress-events.avro` | none | none |
 | `user_service` | `created-user-preference`, `user-preference-events.avro` | none | none |
-| `engagement_service` | `engagement.ratings.v1`, `engagement.reactions.v1` and own ordered DLT | `book-events`, `book-events.avro`, `reading-progress-events`, `reading-progress-events.avro`; own retry/DLT | `engagement-service`, `engagement-service-dlt-group`, generated retry groups |
-| `recommendation_service` | only retry and DLT transport | Book/Progress/Engagement streams and user preferences | `recommendation-service`, `recommendation-group`, `recommendation_service_group`, `recommendation-service-dlt-group`, generated retry groups |
+| `engagement_service` | `engagement.ratings.v1`, `engagement.reactions.v1` and corresponding Avro topics and own ordered DLT | `book-events`, `book-events.avro`, `reading-progress-events`, `reading-progress-events.avro` and own DLT | `engagement-service`, `engagement-service-dlt-group`, Book and progress Avro groups |
+| `recommendation_service` | only retry and DLT transport | Book/Progress/Engagement streams and user preferences | `recommendation-service`, `recommendation-group`, `recommendation_service_group`, `recommendation-service-dlt-group`, five Avro groups and `recommendation_service_group-retry*` |
 
 Publishers are responsible only for their emitted topic families. Consumers may
 `Read`/`Describe` their sources. Spring RetryTopic owns its own

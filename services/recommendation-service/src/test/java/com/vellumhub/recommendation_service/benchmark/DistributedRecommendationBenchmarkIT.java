@@ -177,7 +177,7 @@ class DistributedRecommendationBenchmarkIT extends DistributedIntegrationTestSup
 
                 CompletableFuture<SendResult<String, Object>> future = kafkaTemplate.send(
                         KafkaTopics.ENGAGEMENT_RATINGS,
-                        Long.toString(Integer.toUnsignedLong((scenario.id() + ":" + index).hashCode()) + 1L),
+                        userId.toString(),
                         new RatingCreatedEvent(
                                 correlationId,
                                 Instant.parse(event.publishedAt()),
@@ -266,7 +266,7 @@ class DistributedRecommendationBenchmarkIT extends DistributedIntegrationTestSup
         );
         kafkaTemplate.send(
                 KafkaTopics.ENGAGEMENT_RATINGS,
-                "1",
+                readUserId.toString(),
                 new RatingCreatedEvent(
                         deterministicUuid("read-rating-event", 0),
                         Instant.now(),

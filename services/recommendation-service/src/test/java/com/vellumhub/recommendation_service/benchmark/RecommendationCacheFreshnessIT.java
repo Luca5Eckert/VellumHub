@@ -86,7 +86,7 @@ class RecommendationCacheFreshnessIT extends DistributedIntegrationTestSupport {
         assertThat(before).isNotEqualTo(targetBook);
         assertThat(firstBook(user)).isEqualTo(before); // HIT: warm before event
 
-        kafka.send(KafkaTopics.ENGAGEMENT_RATINGS, "471122",
+        kafka.send(KafkaTopics.ENGAGEMENT_RATINGS, user.toString(),
                 new RatingCreatedEvent(id("cache-freshness-event"), Instant.now(), 471122L,
                         user, signalBook, 5, 0L)).get(5, TimeUnit.SECONDS);
 

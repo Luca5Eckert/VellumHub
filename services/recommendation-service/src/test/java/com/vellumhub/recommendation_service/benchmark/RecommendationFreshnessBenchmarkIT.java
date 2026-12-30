@@ -139,7 +139,7 @@ class RecommendationFreshnessBenchmarkIT extends DistributedIntegrationTestSuppo
                 batch.add(measurement);
                 sends.add(kafkaTemplate.send(
                         KafkaTopics.ENGAGEMENT_RATINGS,
-                        Long.toString(Integer.toUnsignedLong((scenario.id() + ":" + index).hashCode()) + 1L),
+                        userId.toString(),
                         new RatingCreatedEvent(
                                 deterministicUuid("freshness-rating-event-" + scenario.id(), index),
                                 Instant.now(),

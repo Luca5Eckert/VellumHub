@@ -103,6 +103,7 @@ def main():
     publish("recommendation_service", retry, True)
     consume("recommendation_service", retry, "recommendation_service_group-retry-0", True)
     publish("user_service", retry, False)
+    consume("recommendation_service", retry, "recommendation-service-book-avro-retry-0", False)
     print("SEC-14: authorized publish/subscribe, denied cross-service access, "
           "and DLT/retry ACLs verified without JWTs")
 
