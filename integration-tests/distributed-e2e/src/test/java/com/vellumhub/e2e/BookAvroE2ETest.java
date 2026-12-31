@@ -32,15 +32,11 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.kafka.core.*;
-import org.springframework.kafka.support.serializer.JsonSerializer;
 import org.springframework.kafka.config.KafkaListenerEndpointRegistry;
 import com.vellumhub.testing.distributed.kafka.KafkaProbe;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.containers.*;
-import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.junit.jupiter.Container;
 import static org.assertj.core.api.Assertions.*;
 import static org.awaitility.Awaitility.await;
@@ -56,26 +52,21 @@ import static org.mockito.Mockito.when;
 class BookAvroE2ETest extends RecommendationE2ETestSupport {
     @Container static final PostgreSQLContainer<?> CATALOG = new PostgreSQLContainer<>("postgres:15-alpine");
     @Container static final PostgreSQLContainer<?> ENGAGEMENT = new PostgreSQLContainer<>("postgres:15-alpine");
-    @Container static final GenericContainer<?> REGISTRY = new GenericContainer<>("apicurio/apicurio-registry:3.1.7")
-            .withExposedPorts(8080).waitingFor(Wait.forHttp("/apis/ccompat/v7/subjects").forStatusCode(200));
-    @DynamicPropertySource static void avro(DynamicPropertyRegistry props) {
-        props.add("app.book.avro.registry-url", () -> BookAvroFixture.registryUrl(REGISTRY));
-    }
+    @Autowired com.vellumhub.recommendation_service.module.book_event.application.use_case.ApplyBookEventUseCase recommendationProjection;
     @Autowired JdbcTemplate recommendation;
     @Autowired KafkaListenerEndpointRegistry recommendationListeners;
     @MockitoBean EmbeddingBookProvider embeddings;
 
-    @Test void drainsBothReadModelsBeforeCutoverAndRollbackWithoutChangingPendingAvroIdentity() throws Exception {
+    @Test void migratesPendingBookAndResumesBothProjectionsAtTheBlockedOffset() throws Exception {
         float[] vector = new float[384]; Arrays.fill(vector, 0.25f);
         when(embeddings.of(anyString(), anyString(), anyString(), anyList())).thenReturn(vector);
-        String registry = BookAvroFixture.registryUrl(REGISTRY);
-        BookAvroFixture.register(registry);
+        String registry = com.vellumhub.testing.distributed.avro.CanonicalWire.url();
         String broker = KAFKA.getBootstrapServers();
         try (var admin = AdminClient.create(Map.of("bootstrap.servers", broker))) {
             // Explicit partitions and retention, rather than relying on broker auto-creation.
             var known = admin.listTopics().names().get(15, TimeUnit.SECONDS);
-            for (String topic : List.of(KafkaTopics.BOOK_EVENTS, KafkaTopics.BOOK_EVENTS)) {
-                if (!known.contains(topic)) admin.createTopics(List.of(new NewTopic(topic, 1, (short)1)
+            if (!known.contains(KafkaTopics.BOOK_EVENTS)) {
+                admin.createTopics(List.of(new NewTopic(KafkaTopics.BOOK_EVENTS, 1, (short)1)
                         .configs(Map.of("retention.ms", "86400000")))).all().get(15, TimeUnit.SECONDS);
             }
             try (var engagementApp = new SpringApplicationBuilder(EngagementServiceApplication.class)
@@ -107,7 +98,6 @@ class BookAvroE2ETest extends RecommendationE2ETestSupport {
                 var cfg = new HashMap<String,Object>();
                 cfg.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, broker);
                 cfg.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
-                cfg.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, JsonSerializer.class);
                 var factory = new DefaultKafkaProducerFactory<String,Object>(cfg);
                 try (var avro = new BookAvroPublisher(factory, registry)) {
                     var dispatcher = new OutboxDispatcher(new JdbcOutboxStore(catalog),
@@ -160,9 +150,12 @@ class BookAvroE2ETest extends RecommendationE2ETestSupport {
                                 assertThat(db.queryForObject("SELECT count(*) FROM kafka_consumer_quarantine WHERE source_topic=? AND source_offset=? AND status='BLOCKED'",Long.class,KafkaTopics.BOOK_EVENTS,metadata.offset())).isEqualTo(1L);
                             }
                         });
-                        // Restore the missing business fact via its original JSON route; never edit checkpoints.
+                        // Reconcile the missing source fact through both transactional projectors.
+                        // Appending it behind the blocked offset would deadlock recovery.
                         var missing = BookAvroFixture.event(book,3,BookChangedEvent.Kind.UPDATED);
-                        new KafkaTemplate<>(factory).send(KafkaTopics.BOOK_EVENTS,book.toString(),missing).get(15,TimeUnit.SECONDS);
+                        recommendationProjection.execute(missing);
+                        engagementApp.getBean(com.vellumhub.engagement_service.module.book_event.application.use_case.ApplyBookEventUseCase.class)
+                                .execute(missing);
                         await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> {
                             for (var db : List.of(recommendation,engagement))
                                 assertThat(db.queryForObject("SELECT last_revision FROM book_event_offsets WHERE book_id=?",Long.class,book)).isEqualTo(3L);
