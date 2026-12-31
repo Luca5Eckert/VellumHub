@@ -205,7 +205,7 @@ def summarize(root, sha, profile):
         )
         m18 = {
             "status": "PASSED" if complete else "FAILED",
-            "scope": "six real Java services + seven local dependencies in Kind",
+            "scope": "six real Java services and local dependencies in Kind",
             "real_application_deployed": True,
             "ready_java_deployments": sum(states.get(n, {}).get("ready") == 1
                                           for n in names),

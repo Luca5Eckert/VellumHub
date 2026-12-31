@@ -3,6 +3,9 @@ name: SEC-06 and SEC-09 OIDC Gateway Batch
 on:
   pull_request:
     paths:
+      - 'compose.yaml'
+      - 'infra/scripts/security/run_oidc_lote2_e2e.sh'
+      - 'infra/scripts/security/verify_oidc_lote2_flow.py'
       - 'services/auth-service/**'
       - 'services/user-service/**'
       - 'services/gateway-service/**'
@@ -12,6 +15,9 @@ on:
   push:
     branches: [main]
     paths:
+      - 'compose.yaml'
+      - 'infra/scripts/security/run_oidc_lote2_e2e.sh'
+      - 'infra/scripts/security/verify_oidc_lote2_flow.py'
       - 'services/auth-service/**'
       - 'services/user-service/**'
       - 'services/gateway-service/**'
