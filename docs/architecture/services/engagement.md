@@ -26,7 +26,7 @@ related:
 | Inbound | Authorized /rating and /reactions API via Gateway; consumes Catalog Book and reading-progress events |
 | Outbound | Persists feedback plus Outbox facts; publishes engagement.ratings.v1 and engagement.reactions.v1 to Kafka for VH-REC |
 | Security invariant | Per-user ownership and required human OAuth scopes; does not own book metadata or current reading progress. |
-| Failure / consistency boundary | Ordered canonical facts are checkpointed; legacy listeners and retry/DLT paths have separate compatibility and rollout limits. |
+| Failure / consistency boundary | Ordered facts are checkpointed. Exhausted retries pause the partition for recovery. |
 
 ## Source and neighboring documents
 

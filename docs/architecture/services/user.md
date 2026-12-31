@@ -23,7 +23,7 @@ related:
 | Owns | user profile, display details, genre preferences and cold-start preference facts |
 | Source of truth | User PostgreSQL |
 | Inbound | Protected profile/preferences API via Gateway; private profile provisioning from VH-AUT |
-| Outbound | Publishes created-user-preference to Kafka for the VH-REC cold-start profile; stores profile state locally. |
+| Outbound | Publishes user-preference-events to Kafka for the VH-REC cold-start profile; stores profile state locally. |
 | Security invariant | Not an OAuth token issuer; password/JWT/Google signing details in older service README sections are pre-Auth historical documentation. |
 | Failure / consistency boundary | Profile provisioning is idempotent on the Auth-issued canonical UUID; preference propagation is asynchronous and may lag. |
 

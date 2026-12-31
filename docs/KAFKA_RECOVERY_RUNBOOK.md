@@ -2,14 +2,14 @@
 
 Diagrams: [ordered consumer sequence](architecture/flows/ordered-consumer.md) · [quarantine states](architecture/states/kafka-quarantine.md).
 
-The source of truth for Book, Reading Progress and Engagement events remains the
+The source of truth for Book, Reading Progress, Preference and Engagement events remains the
 original Kafka topic and its producer Outbox. A DLT is an immutable diagnostic
 copy, **not** the continuation of an ordered stream.
 
 ## Scope and contract
 
 - Canonical ordered consumers: Recommendation Book, Reading Progress,
-  Rating/Reaction; Engagement Book and Reading Progress.
+  Rating/Reaction and Preferences. Engagement Book and Reading Progress.
 - Default: initial processing plus three blocking retries at 1-second fixed
   intervals (`app.kafka.recovery.backoff-ms`,
   `app.kafka.recovery.max-retries`). `IllegalArgumentException`,
@@ -23,9 +23,6 @@ copy, **not** the continuation of an ordered stream.
   source offset. A successful listener execution transitions the record to
   `RESOLVED`. The business projection/checkpoint transaction remains
   authoritative, and re-delivery remains idempotent.
-- Existing *legacy* retry topics preserve their three-attempt/DLT behavior.
-  Their consumers do **not** all have stable event identity or checkpoint
-  guarantees. Do not treat legacy DLT replay as universally safe.
 
 The two consumer databases each contain `kafka_consumer_quarantine` and
 `kafka_recovery_audit` (Recommendation Flyway V5, Engagement Flyway V9).
@@ -40,10 +37,10 @@ A failed `book-events` record in Recommendation is copied to
 `book-events.engagement-service-dlt`. The topic is separate per destination
 consumer. Other ordered topics follow the same `<source>.<service>-dlt` naming.
 
-Payload: serialized original domain event; key: original Kafka key.
+The DLT preserves the original Avro frame and Kafka key.
 Allowlisted headers:
 
-- `__TypeId__` (original type alias) and optional `x-correlation-id`
+- Optional `x-correlation-id`
 - `x-vellum-source-topic`, `x-vellum-source-partition`,
   `x-vellum-source-offset`, `x-vellum-consumer-group`
 - `x-vellum-failure-category`, `x-vellum-event-id` (when valid)
@@ -76,7 +73,7 @@ duplicate business effects.
    pip install -r scripts/kafka-recovery-requirements.txt
    export VELLUM_RECOVERY_DSN='postgresql://<operator>@<db-host>/<consumer-db>'
    python scripts/kafka-recovery.py inspect \
-     --group recommendation-service --topic book-events --partition 0 --offset 123
+     --group recommendation-service-book-avro --topic book-events --partition 0 --offset 123
    ```
 
 5. Request recovery after review; the CLI defaults to dry run, and
@@ -84,10 +81,10 @@ duplicate business effects.
 
    ```bash
    python scripts/kafka-recovery.py resume \
-     --group recommendation-service --topic book-events --partition 0 --offset 123 \
+     --group recommendation-service-book-avro --topic book-events --partition 0 --offset 123 \
      --operator engineer@example.com --reason 'Book projection dependency repaired'
    python scripts/kafka-recovery.py resume \
-     --group recommendation-service --topic book-events --partition 0 --offset 123 \
+     --group recommendation-service-book-avro --topic book-events --partition 0 --offset 123 \
      --operator engineer@example.com --reason 'Book projection dependency repaired' --execute
    ```
 
@@ -99,7 +96,7 @@ duplicate business effects.
 ### Independent DLT replay
 
 The CLI exposes `replay-dlt` for future **identity-bearing independent**
-consumer contracts, not for the four canonical ordered streams. It
+consumer contracts, not for the five canonical ordered streams. It
 refuses records without validated provenance headers and a stable
 `eventId`, refuses ordered topics, and retains the original payload,
 key, type alias and event identity. Example:
@@ -142,7 +139,7 @@ Run non-distributed Maven tests and the existing Docker-backed
 distributed suite. Verify one canonical ordered failure against
 PostgreSQL quarantine, Kafka DLT headers and **absence** of a processed
 checkpoint. Test duplicate delivery and retry after repair, plus the
-legacy retry/DLT regression suite. Any failure blocks the change.
+broker authorization and DLT regression suite. Any failure blocks the change.
 
 On rollback, **do not discard quarantine rows** or manually advance
 consumer offsets. Revert the deployment only after reconciling those

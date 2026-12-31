@@ -82,15 +82,15 @@ Canonical versioned topics:
 | `reading-progress-events` | Catalog | User progress delta via `reading_progress_offsets` and `processed_events` |
 | `engagement.ratings.v1` | Engagement | Rating lifecycle via `engagement_event_offsets` / `processed_engagement_events` |
 | `engagement.reactions.v1` | Engagement | Reaction transitions via the same Engagement checkpoints |
-| `created-user-preference` | User | Cold-start user preference updates (legacy topic, outside the canonical versioned streams) |
+| `user-preference-events` | User | Ordered preferences via `preference_event_offsets` |
 
-Book, progress, rating and reaction consumers use ordered streams. Drain all split topics before upgrade. Preferences still support a separate JSON path.
+All five streams use [Avro and durable checkpoints](../../docs/KAFKA_STARTUP.md).
 
 Rating updates within the same rating category produce a zero adjustment and leave the profile vector unchanged. Reaction updates follow the same transition rule: Recommendation applies `weight(new) - weight(old)`, while reaction creation applies the full resulting weight. Same-value reaction updates therefore produce zero profile drift.
 
-See [Reaction Lifecycle Kafka Contracts](../../docs/REACTION_EVENT_CONTRACTS.md) for the enriched reaction payload, legacy compatibility, and delivery-guarantee boundary.
+See [Reaction Lifecycle Kafka Contracts](../../docs/REACTION_EVENT_CONTRACTS.md) for the enriched reaction payload, and delivery-guarantee boundary.
 
-Legacy retry/DLT handling is configured in `share/kafka/config/KafkaRetryConfig`. Canonical ordered consumers retry with a bounded back-off and then quarantine the record, publish a diagnostic DLT copy and pause the partition ([sequence](../../docs/architecture/flows/ordered-consumer.md), [quarantine states](../../docs/architecture/states/kafka-quarantine.md)).
+Canonical ordered consumers retry with a bounded back-off and then quarantine the record, publish a diagnostic DLT copy and pause the partition ([sequence](../../docs/architecture/flows/ordered-consumer.md), [quarantine states](../../docs/architecture/states/kafka-quarantine.md)).
 
 ## Vector Pipeline and Ranking
 
@@ -185,7 +185,7 @@ For platform topology and broader hardening work, see the [root README](../../RE
 
 Online profiles consume Catalog's reading-progress events directly; Engagement is not an
 intermediate publisher or synchronous dependency. `eventId`/`occurredAt` enrich provenance
-without changing profile weights. Canonical consumers fail and retry when required BookFeature data is missing; legacy consumers may still warn and skip during migration.
+without changing profile weights. Canonical consumers fail and retry when required BookFeature data is missing..
 
 The separate [offline exporter](../../training/README.md) reads canonical Catalog state and
 Engagement feedback/history into versioned facts for offline model training. Replicated history never substitutes

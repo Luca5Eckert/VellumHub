@@ -14,7 +14,7 @@ The test verifies:
 
 - the production producer implementation is used;
 - the production `book_changed_event` type mapping is represented in the Kafka type header;
-- key and JSON payload cross the real broker boundary;
+- key and Avro frame cross the real broker boundary;
 - no locally installed Kafka is required.
 
 ### Catalog producer -> Recommendation projection
@@ -24,7 +24,7 @@ The cross-service happy path lives in the opt-in `integration-tests/distributed-
 ```text
 Catalog KafkaOutboxTransport
   -> real Kafka
-  -> Recommendation OrderedBookEventConsumer
+  -> Recommendation OrderedBookAvroConsumer
   -> Recommendation application use cases
   -> real PostgreSQL/pgvector
 ```

@@ -24,6 +24,7 @@ If step 3 or 4 fails, the entire transaction rolls back. Kafka may redeliver, bu
 | `reading-progress-events` | bookProgressId | `ProcessOrderedReadingProgressUseCase` | `reading_progress_offsets` + `processed_events` |
 | `engagement.ratings.v1` | userId | `EngagementEventProcessor` | `engagement_event_offsets` + `processed_engagement_events` |
 | `engagement.reactions.v1` | userId | `EngagementEventProcessor` | `engagement_event_offsets` + `processed_engagement_events` |
+| `user-preference-events` | userId | `OrderedPreferenceProjection` | `preference_event_offsets` + `processed_preference_events` |
 
 The Book/Reading Progress event identity registry already exists in Recommendation Flyway V2; Book uses that same registry, with no new table. Engagement has its own registry from V4. Primary keys on `event_id` are the concurrency-safe uniqueness boundary. An ID reused for an unapplied Engagement aggregate/revision is an error, not an acknowledgement. A legitimate duplicate with `revision <= last_revision` is returned as `DUPLICATE` before applying another effect.
 
@@ -37,13 +38,9 @@ New versioned contracts require a nonnull immutable `eventId`. Producers must pr
 
 The identity registries need an explicit retention policy before compaction or deletion. The revision checkpoint still protects against repeat delivery of older revisions after identity-record cleanup, but removed identity records no longer detect UUID reuse across different aggregates.
 
-## Legacy topics and controlled cutover
+## Listener boundary
 
-Before upgrading, freeze affected writers and drain the previous split topics and retry queues on the old release. Reconcile outstanding DLT records, retain offsets, and verify the ordered checkpoints before restarting writers. The only remaining independent JSON retry route is user preferences. Never run parallel representations of the same mutation without a coordinated migration.
-
-## Kafka listener payload binding
-
-The canonical Engagement listener handles several fact contracts on two topics. With Spring Kafka 4 it deliberately declares `ConsumerRecord<String, Object>` and passes `record.value()` to the domain processor. An unannotated `Object` parameter can be resolved as the entire Kafka record instead of the fact payload, causing an `IllegalArgumentException` and repeatedly seeking the same offset under the ordered retry policy. The real Kafka duplicate-delivery test exercises this boundary.
+Listeners receive original bytes, resolve the [Avro schema](KAFKA_STARTUP.md) by ID and validate the key before applying the projection. Preferences lock the user checkpoint and reject a different event ID at the same revision. A gap fails the transaction. The diagnostic DLT preserves the frame, including its schema ID.
 
 ## Observability
 

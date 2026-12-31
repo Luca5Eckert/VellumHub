@@ -1,6 +1,6 @@
 # Schema evolution tests
 
-`integration-tests/schema-evolution-poc` is an opt-in Maven module (profile `schema-poc`, workflow `.github/workflows/schema-evolution-poc.yml`) that proves the Avro evolution rules the Registry relies on. It is not part of the default reactor or of any service image. Production contracts live in [`lib/kafka-contracts`](../lib/kafka-contracts); operation of the Registry is in [Schema Registry operations](SCHEMA_REGISTRY_OPERATIONS.md); per-stream switching is in the [wire format state machine](architecture/states/event-wire-format.md).
+`integration-tests/schema-evolution-poc` is an opt-in Maven module (profile `schema-poc`, workflow `.github/workflows/schema-evolution-poc.yml`) that proves the Avro evolution rules the Registry relies on. It is not part of the default reactor or of any service image. Production contracts live in [`lib/kafka-contracts`](../lib/kafka-contracts); operation of the Registry is in [Schema Registry operations](SCHEMA_REGISTRY_OPERATIONS.md).
 
 ```sh
 # Avro rules only (no containers)
