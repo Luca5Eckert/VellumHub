@@ -23,8 +23,8 @@ public class OrderedBookAvroKafkaConfig {
 
     @Bean("orderedBookAvroContainerFactory")
     ConcurrentKafkaListenerContainerFactory<String, Object> orderedBookAvroContainerFactory(
-            ConsumerFactory<String, Object> legacyFactory, OrderedKafkaRecovery recovery) {
-        var properties = new HashMap<>(legacyFactory.getConfigurationProperties());
+            ConsumerFactory<String, Object> consumerFactory, OrderedKafkaRecovery recovery) {
+        var properties = new HashMap<>(consumerFactory.getConfigurationProperties());
         properties.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
         // The DLT/recovery must see the ORIGINAL Avro frame, including schema ID.
         properties.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, ByteArrayDeserializer.class);

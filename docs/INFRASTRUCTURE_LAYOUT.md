@@ -65,8 +65,8 @@ geridos por migrations Flyway. Volumes nomeados continuam separados.
 ## Kubernetes
 
 - `deploy/kubernetes/base/` mantém contratos de aplicação;
-- `overlays/local/infrastructure.yaml` mantém Redis e Kafka;
-- `overlays/local/databases.yaml` reúne os cinco PostgreSQL locais;
+- `overlays/shared/infrastructure.yaml` mantém Redis e Kafka;
+- `overlays/shared/databases.yaml` reúne os cinco PostgreSQL locais;
 - `overlays/prod/` **não** implanta esses bancos locais.
 
 A duplicação de configuração Compose/Kubernetes é uma fronteira intencional

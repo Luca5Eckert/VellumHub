@@ -154,7 +154,8 @@ def main():
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
         shutil.copytree(source / "base", root / "base")
-        for name in ("local", "staging"):
+        shutil.copytree(source / "schema-registry", root / "schema-registry")
+        for name in ("shared", "local", "staging"):
             shutil.copytree(source / "overlays" / name, root / "overlays" / name)
         staging = root / "overlays/staging"
         if args.release_manifest:

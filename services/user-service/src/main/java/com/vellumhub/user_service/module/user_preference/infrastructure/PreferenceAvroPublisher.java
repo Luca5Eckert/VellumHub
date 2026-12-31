@@ -1,5 +1,6 @@
 package com.vellumhub.user_service.module.user_preference.infrastructure;
 
+import com.vellumhub.kafka.avro.CanonicalRecord;
 import com.vellumhub.kafka.avro.UserPreferenceAvroMapper;
 import com.vellumhub.kafka.contracts.KafkaTopics;
 import com.vellumhub.kafka.contracts.user.UserPreferenceChanged;
@@ -39,8 +40,8 @@ public class PreferenceAvroPublisher {
     }
 
     public CompletableFuture<SendResult<String, Object>> send(UserPreferenceChanged event) {
-        return template.send(KafkaTopics.USER_PREFERENCE_EVENTS, event.userId().toString(),
-                UserPreferenceAvroMapper.toAvro(event));
+        return template.send(CanonicalRecord.of(KafkaTopics.USER_PREFERENCE_EVENTS, event.userId().toString(),
+                UserPreferenceAvroMapper.toAvro(event)));
     }
 
     @PreDestroy

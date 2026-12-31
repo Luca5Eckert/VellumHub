@@ -2,7 +2,8 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: vellumhub
 resources:
-  - ../local
+  # Pinned historical images use their original infrastructure until release promotion.
+  - ../shared
   - auth-ingress.yaml
 patches:
   - path: settings.yaml

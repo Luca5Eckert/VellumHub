@@ -8,7 +8,7 @@ import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
-/** Reuse the exact same transactional projection and revision checkpoint as JSON. */
+/** Apply each revision through the transactional checkpoint. */
 @Component
 public class OrderedReadingProgressAvroConsumer {
     private final ReadingProgressAvroDecoder decoder;

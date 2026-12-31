@@ -62,7 +62,7 @@ SHA `973f862e1e294e72bd943c5b199733f9294f3606`,
 The first run failed early because the local Kafka environment variables
 contained unquoted comma-delimited strings; the strict Kubernetes API
 interpreted extra fields. Those values were corrected in
-`overlays/local/infrastructure.yaml` before the successful retest.
+`overlays/shared/infrastructure.yaml` before the successful retest.
 
 **Interpretation boundaries:** One CI runner and one sample per phase.
 Rollback of the Nginx fixture is not the time to restore Kafka/Postgres,

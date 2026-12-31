@@ -14,8 +14,8 @@ class InfrastructureLayoutContractTest(unittest.TestCase):
         self.assertIn("image: redis:7.4-alpine", compose)
 
     def test_pg_kubernetes_resources_are_grouped_without_losing_statefulsets(self):
-        infra = (ROOT / "deploy/kubernetes/overlays/local/infrastructure.yaml").read_text(encoding="utf-8")
-        databases = (ROOT / "deploy/kubernetes/overlays/local/databases.yaml").read_text(encoding="utf-8")
+        infra = (ROOT / "deploy/kubernetes/overlays/shared/infrastructure.yaml").read_text(encoding="utf-8")
+        databases = (ROOT / "deploy/kubernetes/overlays/shared/databases.yaml").read_text(encoding="utf-8")
         self.assertNotIn("postgres", infra)
         for database in ("user", "catalog", "engagement", "recommendation", "auth"):
             self.assertIn(f"name: {database}-postgres", databases)

@@ -1,5 +1,6 @@
 package com.vellumhub.catalog_service.module.outbox.infrastructure.kafka;
 
+import com.vellumhub.kafka.avro.CanonicalRecord;
 import com.vellumhub.kafka.avro.ReadingProgressAvroMapper;
 import com.vellumhub.kafka.contracts.readingprogress.ReadingProgressChangedEvent;
 import io.confluent.kafka.serializers.KafkaAvroSerializer;
@@ -38,7 +39,7 @@ public class ReadingProgressAvroPublisher implements AutoCloseable {
 
     public CompletableFuture<SendResult<String,Object>> send(String topic, String key,
             ReadingProgressChangedEvent event) {
-        return template.send(topic,key,ReadingProgressAvroMapper.toAvro(event));
+        return template.send(CanonicalRecord.of(topic,key,ReadingProgressAvroMapper.toAvro(event)));
     }
     @Override @PreDestroy public void close() { factory.destroy(); }
 }

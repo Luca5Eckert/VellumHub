@@ -364,12 +364,12 @@ class ConsumerIdempotencyDistributedTest extends DistributedIntegrationTestSuppo
         saveBookFeature(book);
         var initial = new com.vellumhub.kafka.contracts.engagement.ReactionChangedEvent(
                 UUID.randomUUID(), Instant.now(), reactionId, user, book,
-                null, "POSITIVE", "POSITIVE", 0L);
+                null, "POSITIVE", 0L);
         assertThat(engagement.apply(initial)).isEqualTo(EventProcessingOutcome.APPLIED);
         double score = profiles.findById(user).orElseThrow().getTotalEngagementScore();
         var future = new com.vellumhub.kafka.contracts.engagement.ReactionChangedEvent(
                 UUID.randomUUID(), Instant.now(), reactionId, user, book,
-                "POSITIVE", "NEGATIVE", "NEGATIVE", 2L);
+                "POSITIVE", "NEGATIVE", 2L);
         assertThatThrownBy(() -> engagement.apply(future))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Missing engagement revision");
@@ -389,7 +389,7 @@ class ConsumerIdempotencyDistributedTest extends DistributedIntegrationTestSuppo
         saveBookFeature(book);
         var event = new com.vellumhub.kafka.contracts.engagement.ReactionChangedEvent(
                 UUID.randomUUID(), Instant.now(), reactionId, user, book,
-                null, "POSITIVE", "POSITIVE", 0L);
+                null, "POSITIVE", 0L);
         assertThat(engagement.apply(event)).isEqualTo(EventProcessingOutcome.APPLIED);
         double score = profiles.findById(user).orElseThrow().getTotalEngagementScore();
         assertThat(engagement.apply(event)).isEqualTo(EventProcessingOutcome.DUPLICATE);

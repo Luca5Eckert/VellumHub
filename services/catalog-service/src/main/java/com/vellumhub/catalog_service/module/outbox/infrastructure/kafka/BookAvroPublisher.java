@@ -1,5 +1,6 @@
 package com.vellumhub.catalog_service.module.outbox.infrastructure.kafka;
 
+import com.vellumhub.kafka.avro.CanonicalRecord;
 import com.vellumhub.kafka.avro.BookAvroMapper;
 import com.vellumhub.kafka.contracts.book.BookChangedEvent;
 import io.confluent.kafka.serializers.KafkaAvroSerializer;
@@ -15,7 +16,7 @@ import org.springframework.stereotype.Component;
 import java.util.HashMap;
 import java.util.concurrent.CompletableFuture;
 
-/** Dedicated serializer, inheriting broker security and ACK settings from JSON factory. */
+/** Dedicated serializer, inheriting broker security and ACK settings from the application factory. */
 @Component
 public class BookAvroPublisher implements AutoCloseable {
     private final DefaultKafkaProducerFactory<String, Object> factory;
@@ -78,7 +79,7 @@ public class BookAvroPublisher implements AutoCloseable {
 
     public CompletableFuture<SendResult<String, Object>> send(
             String topic, String key, BookChangedEvent event) {
-        return template.send(topic, key, BookAvroMapper.toAvro(event));
+        return template.send(CanonicalRecord.of(topic, key, BookAvroMapper.toAvro(event)));
     }
     @Override @PreDestroy public void close() { factory.destroy(); }
 }

@@ -23,19 +23,19 @@ public class OrderedEngagementAvroKafkaConfig {
 
     @Bean("orderedRatingAvroContainerFactory")
     ConcurrentKafkaListenerContainerFactory<String,Object> ratingAvro(
-            ConsumerFactory<String,Object> legacyFactory, OrderedKafkaRecovery recovery) {
-        return configure(legacyFactory,recovery,KafkaConsumerGroups.RECOMMENDATION_RATINGS_AVRO);
+            ConsumerFactory<String,Object> consumerFactory, OrderedKafkaRecovery recovery) {
+        return configure(consumerFactory,recovery,KafkaConsumerGroups.RECOMMENDATION_RATINGS_AVRO);
     }
 
     @Bean("orderedReactionAvroContainerFactory")
     ConcurrentKafkaListenerContainerFactory<String,Object> reactionAvro(
-            ConsumerFactory<String,Object> legacyFactory, OrderedKafkaRecovery recovery) {
-        return configure(legacyFactory,recovery,KafkaConsumerGroups.RECOMMENDATION_REACTIONS_AVRO);
+            ConsumerFactory<String,Object> consumerFactory, OrderedKafkaRecovery recovery) {
+        return configure(consumerFactory,recovery,KafkaConsumerGroups.RECOMMENDATION_REACTIONS_AVRO);
     }
 
     private ConcurrentKafkaListenerContainerFactory<String,Object> configure(
-            ConsumerFactory<String,Object> legacyFactory, OrderedKafkaRecovery recovery,String group) {
-        var config=new HashMap<>(legacyFactory.getConfigurationProperties());
+            ConsumerFactory<String,Object> consumerFactory, OrderedKafkaRecovery recovery,String group) {
+        var config=new HashMap<>(consumerFactory.getConfigurationProperties());
         config.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG,StringDeserializer.class);
         config.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG,ByteArrayDeserializer.class);
         config.put(ConsumerConfig.GROUP_ID_CONFIG,group);

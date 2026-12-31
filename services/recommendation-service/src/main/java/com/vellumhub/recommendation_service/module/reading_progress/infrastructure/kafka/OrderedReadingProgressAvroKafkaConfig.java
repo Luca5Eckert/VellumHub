@@ -25,8 +25,8 @@ public class OrderedReadingProgressAvroKafkaConfig {
 
     @Bean("orderedReadingProgressAvroContainerFactory")
     ConcurrentKafkaListenerContainerFactory<String,Object> orderedReadingProgressAvroContainerFactory(
-            ConsumerFactory<String,Object> legacyFactory, OrderedKafkaRecovery recovery) {
-        var config = new HashMap<>(legacyFactory.getConfigurationProperties());
+            ConsumerFactory<String,Object> consumerFactory, OrderedKafkaRecovery recovery) {
+        var config = new HashMap<>(consumerFactory.getConfigurationProperties());
         config.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
         config.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, ByteArrayDeserializer.class);
         config.put(ConsumerConfig.GROUP_ID_CONFIG, KafkaConsumerGroups.RECOMMENDATION_READING_PROGRESS_AVRO);

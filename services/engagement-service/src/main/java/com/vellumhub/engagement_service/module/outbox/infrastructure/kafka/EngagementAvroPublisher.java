@@ -1,5 +1,6 @@
 package com.vellumhub.engagement_service.module.outbox.infrastructure.kafka;
 
+import com.vellumhub.kafka.avro.CanonicalRecord;
 import com.vellumhub.kafka.avro.EngagementAvroMapper;
 import io.confluent.kafka.serializers.KafkaAvroSerializer;
 import jakarta.annotation.PreDestroy;
@@ -36,7 +37,7 @@ public class EngagementAvroPublisher implements AutoCloseable {
     }
 
     public CompletableFuture<SendResult<String,Object>> send(String topic,String key,Object fact) {
-        return template.send(topic,key,EngagementAvroMapper.toAvro(fact));
+        return template.send(CanonicalRecord.of(topic,key,EngagementAvroMapper.toAvro(fact)));
     }
 
     @Override @PreDestroy public void close() { factory.destroy(); }

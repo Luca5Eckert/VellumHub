@@ -69,13 +69,13 @@ done
 
 kubectl -n vellumhub get --raw \
   '/api/v1/namespaces/vellumhub/services/http:recommendation-service:8080/proxy/actuator/prometheus' >"$work/metrics"
-grep -E '^vellumhub_kafka_events_consumed_total\{.*topic="user-preference-events"' "$work/metrics" >/dev/null
+grep -E '^vellumhub_kafka_events_consumed_total\{.*topic="created-user-preference"' "$work/metrics" >/dev/null
 for attempt in $(seq 1 30); do
   kubectl -n vellumhub logs deployment/user-service >"$work/user.log"
   kubectl -n vellumhub logs deployment/recommendation-service >"$work/recommendation.log"
   if grep -E "LoggingSpanExporter.*PUT.*${trace_id}.*SERVER" "$work/user.log" >/dev/null \
-    && grep -E "LoggingSpanExporter.*user-preference-events.*${trace_id}.*PRODUCER" "$work/user.log" >/dev/null \
-    && grep -E "LoggingSpanExporter.*user-preference-events.*${trace_id}.*CONSUMER" "$work/recommendation.log" >/dev/null \
+    && grep -E "LoggingSpanExporter.*created-user-preference.*${trace_id}.*PRODUCER" "$work/user.log" >/dev/null \
+    && grep -E "LoggingSpanExporter.*created-user-preference.*${trace_id}.*CONSUMER" "$work/recommendation.log" >/dev/null \
     && grep -F 'Consumed CreateUserPreferenceEvent' "$work/recommendation.log" | grep -F "$trace_id" >/dev/null; then
     echo "Preference metric, structured consumer log and propagated spans verified"
     break
