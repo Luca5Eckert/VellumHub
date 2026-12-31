@@ -18,10 +18,25 @@ spec:
   template:
     metadata: {labels: {app: redis-recommendation-cache}}
     spec:
+      # Run directly as an unprivileged process. The image entrypoint would
+      # otherwise try chown and setuid after all capabilities have been dropped.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      volumes:
+        - name: data
+          emptyDir: {sizeLimit: 64Mi}
       containers:
         - name: redis
           image: redis:7.4-alpine
-          args: [redis-server, --save, "", --appendonly, "no", --maxmemory, 128mb, --maxmemory-policy, noeviction]
+          command: ["redis-server"]
+          workingDir: /data
+          volumeMounts:
+            - {name: data, mountPath: /data}
+          args: [--save, "", --appendonly, "no", --maxmemory, 128mb, --maxmemory-policy, noeviction]
           ports: [{name: redis, containerPort: 6379}]
           readinessProbe: {exec: {command: [redis-cli, ping]}, periodSeconds: 5}
           livenessProbe: {exec: {command: [redis-cli, ping]}, periodSeconds: 15}
