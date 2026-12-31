@@ -2,6 +2,22 @@
 
 Use an isolated broker and an empty Registry for the first installation. Reusing a topic with historical JSON bytes can block its partition. Keep the broker, database and Registry snapshots together for rollback. Verify external producers and readers before reusing any existing installation.
 
+### Before reusing infrastructure
+
+Inventory external writers, readers, groups, retained records and Registry
+subjects with the environment owner. On the local Compose stack inspect
+
+```sh
+docker compose exec -T kafka kafka-topics --bootstrap-server kafka:29092 --list --exclude-internal
+docker compose exec -T kafka kafka-consumer-groups --bootstrap-server kafka:29092 --list
+curl -fsS http://127.0.0.1:18081/apis/ccompat/v7/subjects
+```
+
+An empty inventory cannot rule out offline clients. Stop if ownership, history
+or compatibility is unknown. Use a separate installation for the
+[recovery drill](OBSERVABILITY.md#ci-proof-and-failure-boundaries). The drill
+does not authorize a reset or replacement of an existing environment.
+
 ## Compose
 
 Follow the [application setup](../README.md) for environment variables and signing keys. Set a random `REGISTRY_DB_PASSWORD` in the local environment. From the repository root run

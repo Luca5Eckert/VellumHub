@@ -299,8 +299,9 @@ Wait for READY. Using Postman's Catalog request with a synthetic ADMIN and
 `catalog:write`, POST one valid book to `/api/v1/catalog/books` (201) or PUT
 an existing fixture to `/api/v1/catalog/books/{id}`. The check takes a counter
 baseline, then requires an increase, a new projection log and its Tempo trace.
-It targets the standard Book listener. The optional fresh Avro overlay has a
-different consumer without that diagnostic logger. Do not infer coverage there.
+The canonical Avro listener logs the projection at DEBUG in this overlay.
+Set `OBS_BOOK_EVENT_ID` when the ID is known in advance to reject unrelated
+projections. The CI workflow always supplies this ID.
 The HTTP probe independently checks a 401, a counter increase and the same
 trace ID in Gateway logs and Tempo. Prometheus UP for the exact internal URL
 is the Docker-network actuator check. A partial run cannot pass acceptance.
@@ -331,8 +332,27 @@ Missing logs or absent series are gaps. Check label keys for IDs and inspect
 redaction locally. Stop on suspected secrets. Restore normal logging by running
 the base Compose up command without the proof overlay.
 
-The OBS-09 workflow uses an isolated runner and sends one keyed Book fixture
-with the production type header directly to Kafka after READY. It checks the
-consumer boundary independently from the Catalog write. The manual ADMIN
-exercise above additionally covers the producer and outbox. A green probe
-does not imply that the remaining manual scenarios ran.
+### CI proof and failure boundaries
+
+The [Compose workflow](../.github/workflows/observability-proof.yml) checks for
+an empty broker and Registry on a disposable runner before bootstrap. It waits
+for READY and zero Catalog backlog, stops Apicurio before the first Book write,
+then inserts a synthetic JSONB row in the Catalog outbox. JSONB is local SQL
+storage. The real relay serializes the event as Avro for Kafka.
+
+The [recovery probe](../infra/scripts/validation/registry_recovery.py) requires
+one unpublished row, a failed attempt and one pending event while Apicurio is
+offline. After restart with the same PostgreSQL volume, the same ID must have
+at least two attempts, a publication timestamp, one successful publish and zero
+backlog. Missing metrics fail the check. Recommendation must apply that event
+and expose its trace in Tempo. This exercises a cold lookup. A warm writer can
+continue using cached IDs during an outage.
+
+The workflow also runs the PKCE business harness for registration, authenticated
+reads, scope denial and private list creation, retrieval and deletion. Those
+status and persistence checks do not prove telemetry for each action. The
+Gateway 401 and Book projection are separate traces. The Catalog relay runs
+after commit and cannot reconstruct the original HTTP parent from this fixture.
+To test continuity, persist W3C context with a real Catalog mutation, restore it
+on the relay and verify the producer and consumer parent or link in Tempo.
+Keep the other rows above as separate manual evidence.

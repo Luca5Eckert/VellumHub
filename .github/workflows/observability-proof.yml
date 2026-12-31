@@ -4,8 +4,11 @@ on:
     paths:
       - .github/workflows/observability-proof.yml
       - infra/compose/observability-proof.yaml
-      - infra/scripts/validation/verify-observability.py
-      - infra/scripts/validation/test_observability.py
+      - infra/scripts/validation/**
+      - infra/scripts/security/verify_*flow*.py
+      - compose.yaml
+      - services/catalog-service/**/outbox/**
+      - infra/schema-registry/**
       - infra/observability/**
   workflow_dispatch:
 
@@ -17,6 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
+      COMPOSE_PROJECT_NAME: proof-${{ github.run_id }}-${{ github.run_attempt }}
       COMPOSE_FILE: compose.yaml:infra/compose/observability-proof.yaml
       COMPOSE_PROFILES: observability
     steps:
@@ -31,20 +35,37 @@ jobs:
           openssl pkey -in .local/auth-keys/signing-private.pem -pubout -out .local/auth-keys/signing-public.pem
           chmod 600 .local/auth-keys/signing-private.pem
           sudo chown 10001:10001 .local/auth-keys/signing-private.pem
+          cat >> .env <<'ENV'
+          VELLUM_AUTH_CLIENT_ENABLED=true
+          VELLUM_AUTH_CLIENT_REDIRECT_URI=http://127.0.0.1:9100/index.html
+          VELLUM_AUTH_CLIENT_POST_LOGOUT_URI=http://127.0.0.1:9100/index.html
+          ENV
           docker compose config --quiet
+          docker compose up -d --wait --wait-timeout 240 schema-registry kafka
+          python3 tools/schema_registry/wait_ready.py http://127.0.0.1:18081/apis/ccompat/v7/subjects
+          curl -fsS http://127.0.0.1:18081/apis/ccompat/v7/subjects | python3 -c 'import sys,json; sys.exit(json.load(sys.stdin) != [])'
+          topics=$(docker compose exec -T kafka kafka-topics --bootstrap-server kafka:29092 --list --exclude-internal)
+          test -z "$topics" || { echo "Expected an empty broker"; exit 1; }
           bash tools/ci/retry_dependency_resolution.sh docker compose up -d --build
-      - name: Exercise Gateway and ordered Book consumption
+      - name: Exercise Gateway and ordered Book delivery across a Registry outage
         shell: bash
         run: |
           set -euo pipefail
           export OBS_BOOK_EVENT_ID="$(cat /proc/sys/kernel/random/uuid)"
-          python3 infra/scripts/validation/verify-observability.py --e2e --timeout 420 > "$RUNNER_TEMP/proof" &
+          proof=infra/scripts/validation/registry_recovery.py
+          python3 infra/scripts/validation/verify-observability.py --e2e --timeout 720 > "$RUNNER_TEMP/proof" &
           probe=$!
-          trap 'cat "$RUNNER_TEMP/proof"' EXIT
+          trap 'docker compose start schema-registry >/dev/null || true; cat "$RUNNER_TEMP/proof"' EXIT
           until grep -q '^READY ' "$RUNNER_TEMP/proof"; do
             kill -0 "$probe" || exit 1
             sleep 2
           done
+          python3 "$proof" clean "$OBS_BOOK_EVENT_ID"
+          docker compose stop schema-registry
+          if curl -fsS --max-time 5 http://127.0.0.1:18081/apis/ccompat/v7/subjects >/dev/null; then
+            echo "Registry still reachable"
+            exit 1
+          fi
           # Exercise the real SQL relay and Registry serializer on disposable data.
           python3 - <<'PY' | docker compose exec -T postgres-catalog sh -ec 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d catalog_db'
           import datetime, json, os, uuid
@@ -57,7 +78,13 @@ jobs:
           print(f"""INSERT INTO outbox_events(event_id,aggregate_type,aggregate_id,aggregate_version,event_type,topic,message_key,payload)
           VALUES ('{event["eventId"]}','BOOK','{key}',0,'BookChangedEvent','book-events','{key}','{json.dumps(event)}'::jsonb);""")
           PY
+          python3 "$proof" blocked "$OBS_BOOK_EVENT_ID"
+          docker compose start schema-registry
+          python3 tools/schema_registry/wait_ready.py http://127.0.0.1:18081/apis/ccompat/v7/subjects
+          python3 "$proof" recovered "$OBS_BOOK_EVENT_ID"
           wait "$probe"
+      - name: Exercise real PKCE registration, authenticated reads and private list write
+        run: python3 infra/scripts/security/verify_kind_business_flows.py
       - if: failure()
         run: docker compose ps -a
       - if: always()
