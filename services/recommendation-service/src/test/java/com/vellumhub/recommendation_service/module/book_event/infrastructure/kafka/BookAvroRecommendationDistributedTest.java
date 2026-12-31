@@ -33,8 +33,8 @@ import static org.mockito.Mockito.*;
 @Tag("distributed")
 @Tag("book-avro-e2e")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK,
-        properties = {"app.kafka.legacy-consumers.enabled=false",
-                "app.book.avro.consumer-enabled=true", "app.kafka.recovery.max-retries=0",
+        properties = {
+                "app.kafka.recovery.max-retries=0",
                 "spring.kafka.listener.concurrency=1"})
 class BookAvroRecommendationDistributedTest extends DistributedIntegrationTestSupport {
     @Container static final GenericContainer<?> REGISTRY =
@@ -63,7 +63,7 @@ class BookAvroRecommendationDistributedTest extends DistributedIntegrationTestSu
         var book = UUID.randomUUID();
         String broker = KAFKA.getBootstrapServers();
         String registry = BookAvroFixture.registryUrl(REGISTRY);
-        String topic = KafkaTopics.BOOK_EVENTS_AVRO;
+        String topic = KafkaTopics.BOOK_EVENTS;
         String dltTopic = topic + ".recommendation-service-dlt";
         int schemaId = BookAvroFixture.register(registry);
 

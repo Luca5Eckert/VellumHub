@@ -54,8 +54,8 @@ public class OpenApiConfig {
                                 
                                 ## Event Publishing
                                 This service publishes rating lifecycle events to Apache Kafka:
-                                - `created-rating`: Emitted only after a new rating is persisted
-                                - `updated-rating`: Emitted only after an existing rating update is persisted
+                                - `engagement.ratings.v1` (creation): Emitted only after a new rating is persisted
+                                - `engagement.ratings.v1` (update): Emitted only after an existing rating update is persisted
                                 - Both contracts carry event metadata, rating identity, previous/resulting stars, and whether the review changed
                                 - The persisted rating/review remains the source of truth in Engagement
                                 

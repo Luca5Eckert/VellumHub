@@ -24,6 +24,15 @@ class ReleaseManifestTests(unittest.TestCase):
             },
         }
 
+    def test_registry_access_is_scoped_to_the_four_kafka_clients(self):
+        policies = {p["metadata"]["name"]: p["spec"] for p in render.network_policies(registry=True)}
+        self.assertEqual({name for name in policies if name.endswith("-to-schema-registry")},
+                         {f"aws-{name}-to-schema-registry" for name in ("catalog", "user", "engagement", "recommendation")})
+        selector = {"matchLabels": {"app.kubernetes.io/name": "registry-postgres"}}
+        self.assertEqual(policies["aws-registry-db"]["podSelector"], selector)
+        self.assertEqual(policies["aws-registry-egress"]["egress"],
+                         [{"to": [{"podSelector": selector}], "ports": [{"port": 5432, "protocol": "TCP"}]}])
+
     def test_validates_the_release_set(self):
         images = render.release_images(self.manifest, self.sha)
         self.assertEqual(len(images), 6)

@@ -1,6 +1,5 @@
 package com.vellumhub.catalog_service.share.exception;
 
-import com.vellumhub.catalog_service.module.book.domain.exception.BookWritesFrozenException;
 import com.vellumhub.catalog_service.module.book_list.domain.exception.BookListPermissionDeniedException;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
@@ -32,31 +31,6 @@ class GlobalExceptionHandlerTest {
         assertThat(body.path()).isEqualTo("/book-lists/42");
         assertThat(body.timestamp()).isNotNull();
         assertThat(response.getHeaders().containsHeader(HttpHeaders.RETRY_AFTER)).isFalse();
-    }
-
-    @Test
-    void frozenWritesReturnServiceUnavailableWithRetryAfter() {
-        ResponseEntity<ApiResponseError> response =
-                handler.handleBookWritesFrozen(new BookWritesFrozenException(), request);
-
-        assertThat(response.getStatusCode().value()).isEqualTo(503);
-        assertThat(response.getHeaders().getFirst(HttpHeaders.RETRY_AFTER)).isEqualTo("5");
-        ApiResponseError body = response.getBody();
-        assertThat(body).isNotNull();
-        assertThat(body.error()).isEqualTo("Service Unavailable");
-        assertThat(body.message()).isEqualTo("Book writes temporarily frozen");
-        assertThat(body.details()).isEqualTo(List.of("Retry the Book mutation later"));
-    }
-
-    @Test
-    void optimisticLockConflictMapsToConflict() {
-        ResponseEntity<ApiResponseError> response = handler.handleConcurrentProgressUpdate(
-                new ObjectOptimisticLockingFailureException(Object.class, "id"), request);
-
-        assertThat(response.getStatusCode().value()).isEqualTo(409);
-        assertThat(response.getBody()).isNotNull();
-        assertThat(response.getBody().error()).isEqualTo("Concurrent Update");
-        assertThat(response.getBody().details()).isEqualTo(List.of("Optimistic version mismatch"));
     }
 
     @Test

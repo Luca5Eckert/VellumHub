@@ -70,11 +70,9 @@ import static org.mockito.Mockito.when;
 
 @Tag("distributed")
 @Tag("preference-avro-e2e")
-@SpringBootTest(classes = RecommendationServiceApplication.class, webEnvironment = SpringBootTest.WebEnvironment.MOCK,
-        properties = {"app.kafka.json-listeners.enabled=false", "app.kafka.legacy-consumers.enabled=false",
-                "app.user-preference.json.consumer-enabled=false", "app.user-preference.avro.consumer-enabled=true"})
+@SpringBootTest(classes = RecommendationServiceApplication.class, webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 class UserPreferenceAvroE2ETest extends RecommendationE2ETestSupport {
-    private static final String TOPIC = KafkaTopics.USER_PREFERENCE_EVENTS_AVRO;
+    private static final String TOPIC = KafkaTopics.USER_PREFERENCE_EVENTS;
     private static final String GROUP = KafkaConsumerGroups.RECOMMENDATION_PREFERENCES_AVRO;
     private static final String PREFERENCES_PATH = "/users/me/preferences";
     private static final Duration TIMEOUT = Duration.ofSeconds(25);
@@ -117,7 +115,6 @@ class UserPreferenceAvroE2ETest extends RecommendationE2ETestSupport {
                              "--spring.flyway.locations=classpath:user/db/migration",
                              "--spring.jpa.hibernate.ddl-auto=validate",
                              "--spring.kafka.bootstrap-servers=" + broker,
-                             "--app.preference-outbox.avro-enabled=true",
                              "--app.preference-outbox.registry-url=" + registryUrl,
                              "--app.preference-outbox.enabled=false",
                              "--JWT_ISSUER=" + access.issuer(),

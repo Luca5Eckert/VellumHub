@@ -128,9 +128,9 @@ def measure(source_sha):
     docs = re.split(r"(?m)^---\s*$", rendered)
     deployments = [doc for doc in docs if re.search(
         r"(?m)^kind:\s*Deployment\s*$", doc)]
-    if len(deployments) != 6:
-        raise RuntimeError(f"Expected 6 app deployment manifests, got {len(deployments)}")
-    for name in ("auth-service", "gateway-service", "user-service",
+    if len(deployments) != 7:
+        raise RuntimeError(f"Expected six applications and Registry, got {len(deployments)}")
+    for name in ("schema-registry", "auth-service", "gateway-service", "user-service",
                  "catalog-service", "engagement-service",
                  "recommendation-service"):
         if not any(re.search(r"\b" + re.escape(name) + r"\b", doc)

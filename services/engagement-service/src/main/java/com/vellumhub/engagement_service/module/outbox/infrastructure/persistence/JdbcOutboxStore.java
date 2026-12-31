@@ -27,7 +27,7 @@ public class JdbcOutboxStore implements OutboxStore {
                     rs.getString("message_key"),
                     rs.getString("payload_text"),
                     rs.getInt("attempts"),
-                    rs.getString("wire_format"),
+
                     rs.getInt("payload_schema_version")))
             : Optional.empty();
 
@@ -62,7 +62,7 @@ public class JdbcOutboxStore implements OutboxStore {
           FROM candidate c WHERE e.event_id=c.event_id
           RETURNING e.event_id,e.claim_token,e.aggregate_type,e.event_type,
                     e.topic,e.message_key,e.payload::text AS payload_text,e.attempts,
-                    e.wire_format,e.payload_schema_version
+                    e.payload_schema_version
           """, FIRST_CLAIMED, token, atLeastOneSecond(lease));
     }
 

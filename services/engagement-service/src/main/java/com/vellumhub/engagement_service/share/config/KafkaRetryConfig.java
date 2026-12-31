@@ -1,33 +1,15 @@
 package com.vellumhub.engagement_service.share.config;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import com.vellumhub.engagement_service.share.metrics.VellumHubMetrics;
 import com.vellumhub.kafka.contracts.KafkaConsumerGroups;
 import com.vellumhub.kafka.contracts.KafkaTopics;
-import org.apache.kafka.clients.producer.ProducerConfig;
-import org.apache.kafka.common.serialization.ByteArraySerializer;
-import org.apache.kafka.common.serialization.StringSerializer;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.kafka.autoconfigure.KafkaProperties;
 import org.springframework.messaging.handler.annotation.Header;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.annotation.KafkaListener;
-import org.springframework.kafka.core.DefaultKafkaProducerFactory;
-import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.kafka.core.ProducerFactory;
-import org.springframework.kafka.retrytopic.RetryTopicConfiguration;
-import org.springframework.kafka.retrytopic.RetryTopicConfigurationBuilder;
 import org.springframework.kafka.support.KafkaHeaders;
-import org.springframework.kafka.support.serializer.DelegatingByTypeSerializer;
-import org.springframework.kafka.support.serializer.JsonSerializer;
 
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
-@ConditionalOnProperty(name = "app.kafka.json-listeners.enabled", havingValue = "true", matchIfMissing = true)
 @Configuration
 @Slf4j
 public class KafkaRetryConfig {
@@ -40,33 +22,6 @@ public class KafkaRetryConfig {
         this.metrics = metrics;
     }
 
-    /**
-     * Defines a default retry configuration for Kafka listeners in the application.
-     * @return a RetryTopicConfiguration that applies to all specified topics with a fixed backoff strategy and a maximum of 3 attempts.
-     */
-    @Bean
-    public RetryTopicConfiguration defaultRetryConfig(
-            KafkaProperties kafkaProperties
-    ) {
-        return RetryTopicConfigurationBuilder
-                .newInstance()
-                .maxAttempts(3)
-                .fixedBackOff(3000)
-                .doNotRetryOnDltFailure()
-                .autoStartDltHandler(false)
-                .includeTopics(List.of(
-                        KafkaTopics.CREATED_BOOK,
-                        KafkaTopics.DELETED_BOOK,
-                        KafkaTopics.CREATED_READING_PROGRESS,
-                        KafkaTopics.UPDATED_READING_PROGRESS
-                ))
-                .create(retryTopicKafkaTemplate(kafkaProperties));
-    }
-
-    /**
-     * Listens to all Dead Letter Topics across the microservice.
-     * The topicPattern ".*-dlt" ensures any topic ending with "-dlt" is captured here.
-     */
     @KafkaListener(
             topicPattern = KafkaTopics.DLT_PATTERN,
             groupId = KafkaConsumerGroups.ENGAGEMENT_SERVICE_DLT,
@@ -107,22 +62,4 @@ public class KafkaRetryConfig {
     private int payloadByteLength(byte[] payload) {
         return payload == null ? 0 : payload.length;
     }
-
-    private KafkaTemplate<String, Object> retryTopicKafkaTemplate(KafkaProperties kafkaProperties) {
-        // The special retry producer must inherit authentication and TLS as well.
-        Map<String, Object> properties = kafkaProperties.buildProducerProperties();
-
-        Map<Class<?>, org.apache.kafka.common.serialization.Serializer<?>> delegates = new LinkedHashMap<>();
-        delegates.put(byte[].class, new ByteArraySerializer());
-        delegates.put(String.class, new StringSerializer());
-        delegates.put(Object.class, new JsonSerializer<>());
-
-        ProducerFactory<String, Object> producerFactory = new DefaultKafkaProducerFactory<>(
-                properties,
-                new StringSerializer(),
-                new DelegatingByTypeSerializer(delegates, true)
-        );
-        return new KafkaTemplate<>(producerFactory);
-    }
-
 }

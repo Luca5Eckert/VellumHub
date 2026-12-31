@@ -2,7 +2,7 @@
 """M18 full-stack: actual VellumHub Java images + local dependencies in kind.
 
 CI only. Prints no Kubernetes Secrets. Timings are GitHub-runner-local, not
-production SLOs. Fails closed if any of six apps or seven dependencies are unready.
+production SLOs. Fails closed if any of six apps or Registry or its dependencies are unready.
 """
 import argparse
 import datetime as dt
@@ -21,7 +21,8 @@ from kind_gate_contract import inspect_business_job
 SERVICES = ("auth-service", "gateway-service", "user-service",
             "catalog-service", "engagement-service", "recommendation-service")
 INFRA = ("redis", "kafka", "user-postgres", "catalog-postgres",
-         "engagement-postgres", "recommendation-postgres", "auth-postgres")
+         "engagement-postgres", "recommendation-postgres", "auth-postgres",
+         "registry-postgres", "redis-recommendation-cache")
 PREFIX = "ghcr.io/luca5eckert/vellumhub-"
 NAMESPACE = "vellumhub"
 OUT = Path("target/metrics/kubernetes-full-stack.json")
@@ -168,7 +169,7 @@ def measure(sha, budget):
         "metric_id": "M18", "schema_version": 3, "commit_sha": sha,
         "captured_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
         "github_run_id": os.getenv("GITHUB_RUN_ID"), "status": "IN_PROGRESS",
-        "scope": "six REAL Java services + seven local stateful dependencies in kind",
+        "scope": "six Java services, SQL-backed Registry and local infrastructure in Kind",
         "environment": "GitHub Actions ubuntu-latest 4-core / ephemeral kind v1.31.2",
         "application_deployed": True, "cloud_production": False,
         "limitations": ("One ephemeral runner/cluster, one replica of each Java app; "
@@ -184,10 +185,11 @@ def measure(sha, budget):
         render(sha)
         # Admission dry-run validates the real manifest bytes against the API.
         command("kubectl", "apply", "--dry-run=server", "-f", str(RENDERED), timeout=90)
-        report["manifests"] = {"checked_deployments": 6, "api_validation": "passed"}
+        report["manifests"] = {"checked_deployments": 7, "api_validation": "passed"}
         command("kubectl", "apply", "-f", str(RENDERED), timeout=120)
         applied = time.monotonic()
         report["dependencies"] = until_all("statefulset", INFRA, 330, applied)
+        report["registry"] = until_all("deployment", ("schema-registry",), 300, applied)
         report["deployments"] = until_all("deployment", SERVICES, 420, applied)
         report["cold_start_total_ms"] = elapsed_ms(applied)
         probes = {}

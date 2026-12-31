@@ -8,12 +8,12 @@ The distributed suite now proves three concrete paths.
 
 ### Catalog producer -> Kafka
 
-`KafkaBookEventProducerDistributedTest` instantiates the production `KafkaBookEventProducer`, publishes a `CreateBookEvent` to a real Kafka broker, and inspects the emitted record with the shared `KafkaProbe`.
+`KafkaBookEventProducerDistributedTest` instantiates the production `KafkaOutboxTransport`, publishes a `BookChangedEvent` to a real Kafka broker, and inspects the emitted record with the shared `KafkaProbe`.
 
 The test verifies:
 
 - the production producer implementation is used;
-- the production `create_book_event` type mapping is represented in the Kafka type header;
+- the production `book_changed_event` type mapping is represented in the Kafka type header;
 - key and JSON payload cross the real broker boundary;
 - no locally installed Kafka is required.
 
@@ -22,9 +22,9 @@ The test verifies:
 The cross-service happy path lives in the opt-in `integration-tests/distributed-e2e` module instead of making one deployable service depend on another service artifact:
 
 ```text
-Catalog KafkaBookEventProducer
+Catalog KafkaOutboxTransport
   -> real Kafka
-  -> Recommendation CreateBookConsumerEvent
+  -> Recommendation OrderedBookEventConsumer
   -> Recommendation application use cases
   -> real PostgreSQL/pgvector
 ```
@@ -37,7 +37,7 @@ The durable assertions cover `book_features`, the 384-dimensional pgvector embed
 
 ### Recommendation retry -> DLT
 
-The failure path remains service-local in Recommendation and exercises the real Recommendation listener, Kafka retry topics, and DLT routing. A scoped spy failure is injected for one event ID; the test verifies three attempts, observes the DLT record through the shared Kafka probe, inspects the original-topic header, and asserts that no partial projection remains in PostgreSQL.
+The ordered Book failure path in `ConsumerIdempotencyDistributedTest` verifies real Kafka DLT provenance, quarantine and checkpoint rollback. Ordered retries retain the original partition offset.
 
 ## Shared test-support module
 
@@ -45,7 +45,7 @@ The failure path remains service-local in Recommendation and exercises the real 
 
 - `KafkaIntegrationTestSupport` — standard Kafka Testcontainer image and asynchronous timing bounds;
 - `KafkaPgvectorIntegrationTestSupport` — adds the standard pgvector/PostgreSQL Testcontainer;
-- `BookEventFixtures` — stable `CreateBookEvent` fixtures that keep irrelevant event fields out of individual tests;
+- `BookEventFixtures` — stable `BookChangedEvent` fixtures that keep irrelevant event fields out of individual tests;
 - `KafkaProbe` — unique consumer groups, bounded polling, record filtering, and UTF-8 header inspection.
 
 Spring Boot configuration remains context-local. Services now align on Spring Boot 4, but pushing `DynamicPropertyRegistry`, application properties, or service-specific beans into the shared module would still couple the harness to application wiring instead of infrastructure behavior.
@@ -84,7 +84,7 @@ These are failure bounds, not expected steady-state latency targets.
 | Kafka broker | Real `confluentinc/cp-kafka:7.5.0` Testcontainer |
 | PostgreSQL | Real `pgvector/pgvector:pg15` Testcontainer |
 | Flyway migrations | Real Recommendation migrations, isolated to the Recommendation test database |
-| Catalog `KafkaBookEventProducer` | Real production class |
+| Catalog `KafkaOutboxTransport` | Real production class |
 | Kafka serialization / type headers | Real Spring Kafka serializer |
 | Recommendation Kafka listener | Real |
 | Retry topics / DLT | Real |

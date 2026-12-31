@@ -2,7 +2,7 @@ package com.vellumhub.recommendation_service.benchmark;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vellumhub.kafka.contracts.KafkaTopics;
-import com.vellumhub.kafka.contracts.engagement.CreatedRatingEvent;
+import com.vellumhub.kafka.contracts.engagement.RatingCreatedEvent;
 import com.vellumhub.recommendation_service.module.book_feature.domain.port.EmbeddingBookProvider;
 import com.vellumhub.recommendation_service.support.DistributedIntegrationTestSupport;
 import org.junit.jupiter.api.BeforeEach;
@@ -100,7 +100,7 @@ class RecommendationFreshnessBenchmarkIT extends DistributedIntegrationTestSuppo
                 System.getProperty("benchmark.commitSha", System.getenv().getOrDefault("GITHUB_SHA", "local-uncommitted")),
                 SEED,
                 Instant.now().toString(),
-                "CreatedRatingEvent publish -> first authenticated /recommendations response with the deterministic semantic target at rank #1",
+                "RatingCreatedEvent publish -> first authenticated /recommendations response with the deterministic semantic target at rank #1",
                 "Real Kafka, production rating consumer/profile update, PostgreSQL+pgvector production ranking query and authenticated HTTP read. Polling is 10 ms and burst scenarios use round-robin observation, so latency includes observation granularity.",
                 scenarioResults,
                 measurements
@@ -138,17 +138,15 @@ class RecommendationFreshnessBenchmarkIT extends DistributedIntegrationTestSuppo
                 pending.add(measurement);
                 batch.add(measurement);
                 sends.add(kafkaTemplate.send(
-                        KafkaTopics.CREATED_RATING,
+                        KafkaTopics.ENGAGEMENT_RATINGS,
                         userId.toString(),
-                        new CreatedRatingEvent(
+                        new RatingCreatedEvent(
                                 deterministicUuid("freshness-rating-event-" + scenario.id(), index),
                                 Instant.now(),
                                 Integer.toUnsignedLong((scenario.id() + ":" + index).hashCode()) + 1L,
                                 userId,
                                 signalBookId,
-                                null,
-                                5,
-                                false
+                                5, 0L
                         )
                 ));
             }
@@ -273,7 +271,7 @@ class RecommendationFreshnessBenchmarkIT extends DistributedIntegrationTestSuppo
     private static String summary(FreshnessReport report) {
         StringBuilder text = new StringBuilder();
         text.append("# Recommendation freshness benchmark\n\n");
-        text.append("**Metric:** `CreatedRatingEvent publish -> first authenticated /recommendations response reflecting the interaction at rank #1`.\n\n");
+        text.append("**Metric:** `RatingCreatedEvent publish -> first authenticated /recommendations response reflecting the interaction at rank #1`.\n\n");
         text.append("| Scenario | Events | Reflected | Failed | p50 | p95 | p99 | Duration |\n");
         text.append("|---|---:|---:|---:|---:|---:|---:|---:|\n");
         for (FreshnessScenarioResult scenario : report.scenarioResults()) {

@@ -1,8 +1,8 @@
 package com.vellumhub.recommendation_service.share.kafka;
 
 import com.vellumhub.kafka.contracts.KafkaTopics;
-import com.vellumhub.kafka.contracts.engagement.CreatedRatingEvent;
-import com.vellumhub.kafka.contracts.engagement.UpdatedRatingEvent;
+import com.vellumhub.kafka.contracts.engagement.RatingCreatedEvent;
+import com.vellumhub.kafka.contracts.engagement.RatingUpdatedEvent;
 import com.vellumhub.recommendation_service.module.book_feature.domain.model.BookFeature;
 import com.vellumhub.recommendation_service.module.book_feature.domain.port.BookFeatureRepository;
 import com.vellumhub.recommendation_service.module.user_profile.domain.model.UserProfile;
@@ -54,25 +54,23 @@ class RatingLifecycleKafkaFlowIntegrationTest extends DistributedIntegrationTest
         embedding[0] = 1.0f;
         bookFeatureRepository.save(BookFeature.create(bookId, embedding, 1.0));
 
-        CreatedRatingEvent created = new CreatedRatingEvent(
+        RatingCreatedEvent created = new RatingCreatedEvent(
                 UUID.randomUUID(),
                 Instant.now(),
                 1L,
                 userId,
                 bookId,
-                null,
-                2,
-                false
+                2, 0L
         );
 
-        kafkaTemplate.send(KafkaTopics.CREATED_RATING, userId.toString(), created)
+        kafkaTemplate.send(KafkaTopics.ENGAGEMENT_RATINGS, userId.toString(), created)
                 .get(5, TimeUnit.SECONDS);
 
         awaitProfile(userId, profile ->
                 assertThat(profile.getTotalEngagementScore()).isEqualTo(-5.0)
         );
 
-        UpdatedRatingEvent updated = new UpdatedRatingEvent(
+        RatingUpdatedEvent updated = new RatingUpdatedEvent(
                 UUID.randomUUID(),
                 Instant.now(),
                 1L,
@@ -80,10 +78,10 @@ class RatingLifecycleKafkaFlowIntegrationTest extends DistributedIntegrationTest
                 bookId,
                 2,
                 4,
-                false
+                false, 1L
         );
 
-        kafkaTemplate.send(KafkaTopics.UPDATED_RATING, userId.toString(), updated)
+        kafkaTemplate.send(KafkaTopics.ENGAGEMENT_RATINGS, userId.toString(), updated)
                 .get(5, TimeUnit.SECONDS);
 
         awaitProfile(userId, profile -> {

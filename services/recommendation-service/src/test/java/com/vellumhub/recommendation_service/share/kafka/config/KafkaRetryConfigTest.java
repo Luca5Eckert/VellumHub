@@ -21,15 +21,15 @@ class KafkaRetryConfigTest {
 
         config.consumeDlt(
                 "{\"password\":\"secret\",\"token\":\"full.jwt.value\"}".getBytes(StandardCharsets.UTF_8),
-                "created-book-dlt",
-                "created-book",
+                "book-events.recommendation-service-dlt",
+                "book-events",
                 "boom"
         );
 
         assertThat(output)
                 .contains("Kafka DLT message quarantined")
-                .contains("originalTopic=created-book")
-                .contains("dltTopic=created-book-dlt")
+                .contains("originalTopic=book-events")
+                .contains("dltTopic=book-events.recommendation-service-dlt")
                 .contains("payloadBytes=");
         assertThat(output)
                 .doesNotContain("secret")
@@ -42,10 +42,10 @@ class KafkaRetryConfigTest {
         SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
         KafkaRetryConfig config = new KafkaRetryConfig(new VellumHubMetrics(meterRegistry));
 
-        config.consumeDlt("{}".getBytes(StandardCharsets.UTF_8), "created-book-dlt", "created-book", "boom");
+        config.consumeDlt("{}".getBytes(StandardCharsets.UTF_8), "book-events.recommendation-service-dlt", "book-events", "boom");
 
         assertThat(meterRegistry.get("vellumhub.kafka.dlt.events")
-                .tag("topic", "created-book")
+                .tag("topic", "book-events")
                 .tag("consumer_group", "recommendation-service-dlt-group")
                 .counter()
                 .count()).isEqualTo(1.0);
@@ -56,24 +56,13 @@ class KafkaRetryConfigTest {
         SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
         KafkaRetryConfig config = new KafkaRetryConfig(new VellumHubMetrics(meterRegistry));
 
-        config.consumeDlt("{}".getBytes(StandardCharsets.UTF_8), "created-rating-dlt", null, null);
+        config.consumeDlt("{}".getBytes(StandardCharsets.UTF_8), "engagement.ratings.v1.recommendation-service-dlt", null, null);
 
         assertThat(meterRegistry.get("vellumhub.kafka.dlt.events")
-                .tag("topic", "created-rating")
+                .tag("topic", "engagement.ratings.v1")
                 .tag("consumer_group", "recommendation-service-dlt-group")
                 .counter()
                 .count()).isEqualTo(1.0);
     }
 
-    @Test
-    void retryTopicDltHandlersAreNotAutoStarted() {
-        KafkaRetryConfig config = new KafkaRetryConfig(new VellumHubMetrics(new SimpleMeterRegistry()));
-
-        var retryConfig = config.defaultRetryConfig(new KafkaProperties(), 3000L);
-
-        assertThat(retryConfig.getDestinationTopicProperties())
-                .filteredOn(properties -> properties.isDltTopic())
-                .isNotEmpty()
-                .allSatisfy(properties -> assertThat(properties.autoStartDltHandler()).isFalse());
-    }
 }

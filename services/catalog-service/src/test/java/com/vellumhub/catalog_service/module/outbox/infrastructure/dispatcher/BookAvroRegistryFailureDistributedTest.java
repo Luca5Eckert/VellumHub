@@ -42,7 +42,7 @@ class BookAvroRegistryFailureDistributedTest extends KafkaIntegrationTestSupport
         var first = BookAvroFixture.event(book,0,BookChangedEvent.Kind.CREATED);
         var next = BookAvroFixture.event(book,1,BookChangedEvent.Kind.UPDATED);
         var writer = new JdbcOutboxWriter(jdbc);
-        writer.append(OutboxMessage.book(first,true)); writer.append(OutboxMessage.book(next,true));
+        writer.append(OutboxMessage.book(first)); writer.append(OutboxMessage.book(next));
         String registry = BookAvroFixture.registryUrl(REGISTRY);
         BookAvroFixture.register(registry);
         var factory = new DefaultKafkaProducerFactory<String,Object>(Map.of(
@@ -53,10 +53,12 @@ class BookAvroRegistryFailureDistributedTest extends KafkaIntegrationTestSupport
         // No serializer/schema cache exists yet; pause the real Registry before its first lookup.
         REGISTRY.getDockerClient().pauseContainerCmd(REGISTRY.getContainerId()).exec();
         try (var avro = new BookAvroPublisher(factory,registry)) {
+            var meters = new SimpleMeterRegistry();
             var dispatcher = new OutboxDispatcher(new JdbcOutboxStore(jdbc),
-                    new KafkaOutboxTransport(new KafkaTemplate<>(factory),avro),new SimpleMeterRegistry());
+                    new KafkaOutboxTransport(avro, new com.vellumhub.catalog_service.module.outbox.infrastructure.kafka.ReadingProgressAvroPublisher(factory, registry)), meters);
             dispatcher.dispatch();
             await().atMost(Duration.ofSeconds(20)).untilAsserted(() -> {
+                assertThat(meters.get("vellumhub.outbox.pending").gauge().value()).isEqualTo(2.0);
                 var row=jdbc.queryForMap("SELECT status,attempts,last_error FROM outbox_events WHERE event_id=?",first.eventId());
                 assertThat(row.get("status")).isEqualTo("PENDING");
                 assertThat(((Number)row.get("attempts")).intValue()).isEqualTo(1);
@@ -69,7 +71,8 @@ class BookAvroRegistryFailureDistributedTest extends KafkaIntegrationTestSupport
                 dispatcher.dispatch();
                 assertThat(jdbc.queryForObject("SELECT count(*) FROM outbox_events WHERE status='PUBLISHED'",Long.class)).isEqualTo(2L);
             });
-            assertThat(jdbc.queryForObject("SELECT wire_format FROM outbox_events WHERE event_id=?",String.class,first.eventId())).isEqualTo("AVRO");
+            assertThat(meters.get("vellumhub.outbox.pending").gauge().value()).isZero();
+            assertThat(jdbc.queryForObject("SELECT payload_schema_version FROM outbox_events WHERE event_id=?",Integer.class,first.eventId())).isEqualTo(1);
         } finally {
             if (Boolean.TRUE.equals(REGISTRY.getDockerClient().inspectContainerCmd(REGISTRY.getContainerId()).exec().getState().getPaused()))
                 REGISTRY.getDockerClient().unpauseContainerCmd(REGISTRY.getContainerId()).exec();

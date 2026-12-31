@@ -1,8 +1,6 @@
 package com.vellumhub.catalog_service.module.outbox.infrastructure.dispatcher;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.vellumhub.catalog_service.module.book_progress.domain.exception.ReadingProgressWritesFrozenException;
-import com.vellumhub.catalog_service.module.book_progress.infrastructure.persistence.JdbcReadingProgressWriteGate;
 import com.vellumhub.catalog_service.module.outbox.application.model.OutboxMessage;
 import com.vellumhub.catalog_service.module.outbox.infrastructure.kafka.BookAvroPublisher;
 import com.vellumhub.catalog_service.module.outbox.infrastructure.kafka.ReadingProgressAvroPublisher;
@@ -67,25 +65,25 @@ class ReadingProgressAvroOutboxDistributedTest extends KafkaIntegrationTestSuppo
         try (var readingPublisher = new ReadingProgressAvroPublisher(factory,registry);
              var bookPublisher = new BookAvroPublisher(factory,registry);
              var probe = KafkaProbe.subscribe(KAFKA.getBootstrapServers(),
-                     KafkaTopics.READING_PROGRESS_AVRO,"reading-avro-probe")) {
+                     KafkaTopics.READING_PROGRESS,"reading-avro-probe")) {
             var writer = new JdbcOutboxWriter(jdbc);
-            writer.append(OutboxMessage.readingProgress(event,true));
-            var transport = new KafkaOutboxTransport(new KafkaTemplate<>(factory),bookPublisher,readingPublisher);
+            writer.append(OutboxMessage.readingProgress(event));
+            var transport = new KafkaOutboxTransport(bookPublisher, readingPublisher);
             var dispatcher = new OutboxDispatcher(new JdbcOutboxStore(jdbc),transport,new SimpleMeterRegistry());
             dispatcher.dispatch();
             await().atMost(Duration.ofSeconds(25)).untilAsserted(() ->
                 assertThat(jdbc.queryForObject("SELECT status FROM outbox_events WHERE event_id=?",
                         String.class,event.eventId())).isEqualTo("PUBLISHED"));
-            var actual = probe.awaitRecord(KafkaTopics.READING_PROGRESS_AVRO, aggregate.toString(),
+            var actual = probe.awaitRecord(KafkaTopics.READING_PROGRESS, aggregate.toString(),
                     ASYNC_TIMEOUT, ASYNC_POLL_INTERVAL);
             assertThat(actual.value()[0]).isZero();
             assertThat(ByteBuffer.wrap(actual.value(),1,4).getInt()).isEqualTo(approvedId);
             try (var decoder = new ReadingProgressAvroDecoder(registry)) {
                 assertThat(decoder.decode(actual.topic(),actual.key(),actual.value())).isEqualTo(event);
             }
-            assertThat(jdbc.queryForMap("SELECT topic,wire_format,payload_schema_version FROM outbox_events WHERE event_id=?",
-                    event.eventId())).containsEntry("topic",KafkaTopics.READING_PROGRESS_AVRO)
-                    .containsEntry("wire_format","AVRO").containsEntry("payload_schema_version",1);
+            assertThat(jdbc.queryForMap("SELECT topic,payload_schema_version FROM outbox_events WHERE event_id=?",
+                    event.eventId())).containsEntry("topic",KafkaTopics.READING_PROGRESS)
+                    .containsEntry("payload_schema_version",1);
             assertThat(jdbc.queryForObject(
                     "SELECT payload->>'eventId' FROM outbox_events WHERE event_id=?",
                     String.class,event.eventId())).isEqualTo(event.eventId().toString());
@@ -94,37 +92,12 @@ class ReadingProgressAvroOutboxDistributedTest extends KafkaIntegrationTestSuppo
         }
     }
 
-    @Test void distinctFreezeDoesNotAffectBookGateAndJsonHistoryRemainsJson() {
-        var ds = new DriverManagerDataSource(DB.getJdbcUrl(),DB.getUsername(),DB.getPassword());
-        Flyway.configure().dataSource(ds).locations("classpath:db/migration").load().migrate();
-        var jdbc = new JdbcTemplate(ds);
-        var gate = new JdbcReadingProgressWriteGate(jdbc);
-        var tx = new TransactionTemplate(new DataSourceTransactionManager(ds));
-        jdbc.update("UPDATE reading_progress_write_gate SET frozen=true WHERE id=1");
-        try {
-            assertThatThrownBy(() -> tx.executeWithoutResult(status -> gate.requireWritable()))
-                    .isInstanceOf(ReadingProgressWritesFrozenException.class);
-            assertThat(jdbc.queryForObject("SELECT frozen FROM book_write_gate WHERE id=1",Boolean.class))
-                    .isFalse();
-        } finally {
-            jdbc.update("UPDATE reading_progress_write_gate SET frozen=false WHERE id=1");
-        }
-        assertThatCode(() -> tx.executeWithoutResult(status -> gate.requireWritable())).doesNotThrowAnyException();
-        assertThatThrownBy(gate::requireWritable).isInstanceOf(IllegalStateException.class);
-        var event = new ReadingProgressChangedEvent(UUID.randomUUID(),Instant.EPOCH,UUID.randomUUID(),
-                UUID.randomUUID(),UUID.randomUUID(),"TO_READ",0,0,0,ReadingProgressChangedEvent.Kind.BASELINE);
-        new JdbcOutboxWriter(jdbc).append(OutboxMessage.readingProgress(event));
-        assertThat(jdbc.queryForMap("SELECT topic,wire_format FROM outbox_events WHERE event_id=?",event.eventId()))
-                .containsEntry("topic",KafkaTopics.READING_PROGRESS)
-                .containsEntry("wire_format","JSON");
-    }
-
     private static int register(String url) throws Exception {
         try (InputStream stream = com.vellumhub.kafka.avro.readingprogress.ReadingProgressChangedEvent.class
                 .getResourceAsStream("/ReadingProgressChangedEvent.avsc")) {
             assertThat(stream).isNotNull();
             String approved = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
-            String subject = KafkaTopics.READING_PROGRESS_AVRO + "-" +
+            String subject = KafkaTopics.READING_PROGRESS + "-" +
                     com.vellumhub.kafka.avro.readingprogress.ReadingProgressChangedEvent
                             .getClassSchema().getFullName();
             String path = URLEncoder.encode(subject,StandardCharsets.UTF_8);

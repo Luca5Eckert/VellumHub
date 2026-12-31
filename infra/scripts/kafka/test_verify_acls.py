@@ -36,5 +36,18 @@ class KafkaSmokeAssertionsTest(unittest.TestCase):
             verify_acls.consume("user_service", "book-events", "engagement-service", permitted=False)
 
 
+    @patch.object(verify_acls, "client", return_value="/tmp/disposable.properties")
+    @patch.object(verify_acls, "run")
+    def test_only_expected_resource_denial_counts(self, run, _):
+        for output, error in [("", "TopicAuthorizationException"),
+                              ("", "SaslAuthenticationException"),
+                              (verify_acls.MARKER, "GroupAuthorizationException")]:
+            run.return_value = CompletedProcess([], 1, output, error)
+            with self.assertRaises(AssertionError):
+                verify_acls.consume("recommendation_service", "book-events",
+                                    "engagement-service-book-avro", False,
+                                    denial="groupauthorizationexception")
+
+
 if __name__ == "__main__":
     unittest.main()

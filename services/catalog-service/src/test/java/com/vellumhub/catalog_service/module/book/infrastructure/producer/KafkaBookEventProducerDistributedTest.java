@@ -1,12 +1,13 @@
 package com.vellumhub.catalog_service.module.book.infrastructure.producer;
 
-import com.vellumhub.catalog_service.share.metrics.VellumHubMetrics;
+import com.vellumhub.catalog_service.module.outbox.application.model.OutboxRecord;
+import com.vellumhub.catalog_service.module.outbox.infrastructure.kafka.KafkaOutboxTransport;
+import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.vellumhub.kafka.contracts.KafkaTopics;
-import com.vellumhub.kafka.contracts.book.CreateBookEvent;
+import com.vellumhub.kafka.contracts.book.BookChangedEvent;
 import com.vellumhub.testing.distributed.container.KafkaIntegrationTestSupport;
 import com.vellumhub.testing.distributed.fixture.BookEventFixtures;
 import com.vellumhub.testing.distributed.kafka.KafkaProbe;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.common.serialization.StringSerializer;
@@ -29,16 +30,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 class KafkaBookEventProducerDistributedTest extends KafkaIntegrationTestSupport {
 
     private DefaultKafkaProducerFactory<String, Object> producerFactory;
-    private KafkaBookEventProducer<String, Object> producer;
+    private KafkaOutboxTransport producer;
 
     @BeforeEach
     void setUp() {
         producerFactory = new DefaultKafkaProducerFactory<>(producerProperties());
         KafkaTemplate<String, Object> kafkaTemplate = new KafkaTemplate<>(producerFactory);
-        producer = new KafkaBookEventProducer<>(
-                kafkaTemplate,
-                new VellumHubMetrics(new SimpleMeterRegistry())
-        );
+        producer = new KafkaOutboxTransport(
+                    new com.vellumhub.catalog_service.module.outbox.infrastructure.kafka.BookAvroPublisher(kafkaTemplate.getProducerFactory(), com.vellumhub.testing.distributed.avro.CanonicalWire.url()),
+                    new com.vellumhub.catalog_service.module.outbox.infrastructure.kafka.ReadingProgressAvroPublisher(kafkaTemplate.getProducerFactory(), com.vellumhub.testing.distributed.avro.CanonicalWire.url()));
     }
 
     @AfterEach
@@ -47,31 +47,33 @@ class KafkaBookEventProducerDistributedTest extends KafkaIntegrationTestSupport 
     }
 
     @Test
-    void publishesCreateBookContractWithProductionProducerIntoRealKafka() {
+    void publishesCreateBookContractWithProductionProducerIntoRealKafka() throws Exception {
         UUID bookId = UUID.randomUUID();
-        CreateBookEvent event = BookEventFixtures.createdBook(bookId);
+        BookChangedEvent event = BookEventFixtures.createdBook(bookId);
 
         try (KafkaProbe probe = KafkaProbe.subscribe(
                 KAFKA.getBootstrapServers(),
-                KafkaTopics.CREATED_BOOK,
-                "catalog-created-book"
+                KafkaTopics.BOOK_EVENTS,
+                "catalog-book-events"
         )) {
-            producer.send(KafkaTopics.CREATED_BOOK, bookId.toString(), event);
+            producer.send(new OutboxRecord(event.eventId(), UUID.randomUUID(), "BookChangedEvent",
+                    KafkaTopics.BOOK_EVENTS, bookId.toString(),
+                    JsonMapper.builder().findAndAddModules().build().writeValueAsString(event), 0))
+                    .get(10, java.util.concurrent.TimeUnit.SECONDS);
 
             ConsumerRecord<String, byte[]> record = probe.awaitRecord(
-                    KafkaTopics.CREATED_BOOK,
+                    KafkaTopics.BOOK_EVENTS,
                     bookId.toString(),
                     ASYNC_TIMEOUT,
                     ASYNC_POLL_INTERVAL
             );
 
-            assertThat(record.topic()).isEqualTo(KafkaTopics.CREATED_BOOK);
+            assertThat(record.topic()).isEqualTo(KafkaTopics.BOOK_EVENTS);
             assertThat(record.key()).isEqualTo(bookId.toString());
-            assertThat(new String(record.value(), StandardCharsets.UTF_8))
+            assertThat(com.vellumhub.testing.distributed.avro.CanonicalWire.decoded(record.topic(), record.value()))
                     .contains(bookId.toString())
-                    .contains(event.title());
-            assertThat(KafkaProbe.utf8HeaderValues(record, "__TypeId__"))
-                    .contains("create_book_event");
+                    .contains(event.state().title());
+            assertThat(record.value()[0]).isZero();
         }
     }
 
@@ -83,7 +85,7 @@ class KafkaBookEventProducerDistributedTest extends KafkaIntegrationTestSupport 
         properties.put("spring.json.add.type.headers", true);
         properties.put(
                 "spring.json.type.mapping",
-                "create_book_event:com.vellumhub.kafka.contracts.book.CreateBookEvent"
+                "book_changed_event:com.vellumhub.kafka.contracts.book.BookChangedEvent"
         );
         return properties;
     }

@@ -13,28 +13,20 @@ class BookAvroPublisherConfigurationTest {
 
     @Test void requiresExplicitRegistryWhenBookAvroIsEnabled() {
         when(producer.getConfigurationProperties()).thenReturn(Map.of());
-        assertThatThrownBy(() -> new BookAvroPublisher(producer, "", "avro"))
+        assertThatThrownBy(() -> new BookAvroPublisher(producer, ""))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("explicit Schema Registry URL");
-        assertThatThrownBy(() -> new BookAvroPublisher(producer, "http://user:pass@registry:8080", "avro"))
+        assertThatThrownBy(() -> new BookAvroPublisher(producer, "http://user:pass@registry:8080"))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test void rejectsInvalidApprovedSchemaIds() {
         when(producer.getConfigurationProperties()).thenReturn(Map.of());
-        assertThatThrownBy(() -> new BookAvroPublisher(producer, "http://registry:8080", "avro", "bad"))
+        assertThatThrownBy(() -> new BookAvroPublisher(producer, "http://registry:8080", "bad"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("schema ID");
         assertThatThrownBy(() -> new BookAvroPublisher(producer, "http://registry:8080", 0))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
-    @Test void jsonOnlyStartupDoesNotRequireUnusedRegistry() {
-        when(producer.getConfigurationProperties()).thenReturn(Map.of());
-        assertThatCode(() -> {
-            try (var publisher = new BookAvroPublisher(producer, "", "json")) {
-                // The unused Avro producer is inert until a send.
-            }
-        }).doesNotThrowAnyException();
-    }
 }

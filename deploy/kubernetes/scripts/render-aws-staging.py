@@ -47,9 +47,9 @@ def callback_url(value):
 APP_SERVICES = ("auth", "gateway", "user", "catalog", "engagement", "recommendation")
 
 
-def network_policies():
+def network_policies(*, registry=False):
     def pod(name):
-        label = "app.kubernetes.io/name" if name.endswith("-service") else "app"
+        label = "app.kubernetes.io/name" if name.endswith("-service") or name in {"schema-registry", "registry-postgres"} else "app"
         return {"podSelector": {"matchLabels": {label: name}}}
 
     def policy(name, selector, rules):
@@ -82,6 +82,15 @@ def network_policies():
     }
     for name in APP_SERVICES[2:]:
         dependencies[name] = [(f"{name}-postgres", 5432), ("kafka", 9092)]
+    if registry:
+        for client in APP_SERVICES[2:]:
+            dependencies[client].append(("schema-registry", 8080))
+        yield policy("aws-registry-egress", pod("schema-registry")["podSelector"], {"egress": [{
+            "to": [pod("registry-postgres")], "ports": port(5432),
+        }]})
+        yield policy("aws-registry-db", pod("registry-postgres")["podSelector"], {"ingress": [{
+            "from": [pod("schema-registry")], "ports": port(5432),
+        }]})
     for name in ("catalog", "recommendation"):
         dependencies[name].append(("redis-recommendation-cache", 6379))
     for source, targets in dependencies.items():
@@ -154,7 +163,8 @@ def main():
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
         shutil.copytree(source / "base", root / "base")
-        for name in ("local", "staging"):
+        shutil.copytree(source / "schema-registry", root / "schema-registry")
+        for name in ("shared", "local", "staging"):
             shutil.copytree(source / "overlays" / name, root / "overlays" / name)
         staging = root / "overlays/staging"
         if args.release_manifest:
@@ -167,7 +177,12 @@ def main():
                 "kind": "Kustomization",
                 "namespace": "vellumhub",
                 "resources": ["../local", "auth-ingress.yaml"],
-                "patches": [{"path": name} for name in ("settings.yaml", "gateway-ingress.yaml")],
+                "patches": [
+                    {"path": "settings.yaml"}, {"path": "gateway-ingress.yaml"},
+                    # Limit access to the four clients selected by the release policies below.
+                    {"target": {"kind": "NetworkPolicy", "name": "schema-registry-internal-only"},
+                     "patch": '[{"op":"replace","path":"/spec/ingress","value":[]}]'},
+                ],
                 "images": images,
             }))
         substitutions = {
@@ -198,7 +213,7 @@ def main():
         if "vellumhub.test" in result.stdout or "REPLACE_WITH_" in result.stdout:
             parser.error("rendered manifests still contain staging placeholders")
         print(result.stdout, end="")
-    for policy in network_policies():
+    for policy in network_policies(registry=bool(args.release_manifest)):
         print("---")
         print(json.dumps(policy))
 

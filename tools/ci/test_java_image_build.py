@@ -7,10 +7,10 @@ ROOT = Path(__file__).resolve().parents[2]
 EXPECTED_STAGES = {
     "gateway-service": "deps-jwt",
     "auth-service": "deps-jwt",
-    "user-service": "deps-avro",
-    "catalog-service": "deps-avro",
-    "engagement-service": "deps-avro",
-    "recommendation-service": "deps-avro",
+    "user-service": "deps-kafka",
+    "catalog-service": "deps-kafka",
+    "engagement-service": "deps-kafka",
+    "recommendation-service": "deps-kafka",
 }
 
 

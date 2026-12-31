@@ -83,12 +83,12 @@ class BookAvroOutboxDistributedTest extends KafkaIntegrationTestSupport {
         var factory = new DefaultKafkaProducerFactory<String, Object>(config);
         var avro = new BookAvroPublisher(factory, registryUrl, schemaId);
         try {
-            new JdbcOutboxWriter(jdbc).append(OutboxMessage.book(event, true));
-            var sender = new KafkaOutboxTransport(new KafkaTemplate<>(factory), avro);
+            new JdbcOutboxWriter(jdbc).append(OutboxMessage.book(event));
+            var sender = new KafkaOutboxTransport(avro, new com.vellumhub.catalog_service.module.outbox.infrastructure.kafka.ReadingProgressAvroPublisher(factory, registryUrl));
             var dispatcher = new OutboxDispatcher(
                     new JdbcOutboxStore(jdbc), sender, new SimpleMeterRegistry());
             try (var probe = KafkaProbe.subscribe(KAFKA.getBootstrapServers(),
-                    KafkaTopics.BOOK_EVENTS_AVRO, "catalog-avro-probe")) {
+                    KafkaTopics.BOOK_EVENTS, "catalog-avro-probe")) {
                 dispatcher.dispatch();
                 await().atMost(Duration.ofSeconds(25)).untilAsserted(() -> {
                     var stored = jdbc.queryForMap(
@@ -97,7 +97,7 @@ class BookAvroOutboxDistributedTest extends KafkaIntegrationTestSupport {
                             .as("Outbox relay failed: " + stored.get("last_error"))
                             .isEqualTo("PUBLISHED");
                 });
-                var actual = probe.awaitRecord(KafkaTopics.BOOK_EVENTS_AVRO,
+                var actual = probe.awaitRecord(KafkaTopics.BOOK_EVENTS,
                         book.toString(), ASYNC_TIMEOUT, ASYNC_POLL_INTERVAL);
                 assertThat(actual.value()).hasSizeGreaterThan(5);
                 assertThat(actual.value()[0]).isZero();
@@ -112,7 +112,7 @@ class BookAvroOutboxDistributedTest extends KafkaIntegrationTestSupport {
                             .isEqualTo("PUBLISHED");
                     assertThat(jdbc.queryForObject(
                             "SELECT topic FROM outbox_events WHERE event_id=?", String.class, id))
-                            .isEqualTo(KafkaTopics.BOOK_EVENTS_AVRO);
+                            .isEqualTo(KafkaTopics.BOOK_EVENTS);
                 });
             }
         } finally {
@@ -130,7 +130,7 @@ class BookAvroOutboxDistributedTest extends KafkaIntegrationTestSupport {
             String approvedSchema = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
             new org.apache.avro.Schema.Parser().parse(approvedSchema);
             String schema = JSON.writeValueAsString(JSON.readTree(approvedSchema));
-            String subject = KafkaTopics.BOOK_EVENTS_AVRO + "-" +
+            String subject = KafkaTopics.BOOK_EVENTS + "-" +
                     com.vellumhub.kafka.avro.book.BookChangedEvent.getClassSchema().getFullName();
             String path = URLEncoder.encode(subject, StandardCharsets.UTF_8);
             var client = HttpClient.newHttpClient();

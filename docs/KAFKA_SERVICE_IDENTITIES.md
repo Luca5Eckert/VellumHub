@@ -18,10 +18,10 @@ publishing still requires topic-specific `Write`.
 
 | Broker identity | Publishes | Subscribes | Consumer groups |
 | --- | --- | --- | --- |
-| `catalog_service` | `book-events`, `reading-progress-events`, Book/Progress legacy topics | none | none |
-| `user_service` | `created-user-preference`, `user-preference-events.avro` | none | none |
-| `engagement_service` | `engagement.ratings.v1`, `engagement.reactions.v1`, legacy rating/reaction topics; own retry and DLT | `book-events`, `reading-progress-events`, Book/Progress legacy topics; own retry/DLT | `engagement-service`, `engagement-service-dlt-group`, generated retry groups |
-| `recommendation_service` | only retry and DLT transport | Book/Progress/Engagement streams and legacy user-preference/ratings/reactions | `recommendation-service`, `recommendation-group`, `recommendation_service_group`, `recommendation-service-dlt-group`, generated retry groups |
+| `catalog_service` | `book-events`, `book-events`, `reading-progress-events`, `reading-progress-events` | none | none |
+| `user_service` | `created-user-preference`, `user-preference-events` | none | none |
+| `engagement_service` | `engagement.ratings.v1`, `engagement.reactions.v1` and corresponding Avro topics and own ordered DLT | `book-events`, `book-events`, `reading-progress-events`, `reading-progress-events` and own DLT | `engagement-service`, `engagement-service-dlt-group`, Book and progress Avro groups |
+| `recommendation_service` | only retry and DLT transport | Book/Progress/Engagement streams and user preferences | `recommendation-service`, `recommendation-group`, `recommendation_service_group`, `recommendation-service-dlt-group`, five Avro groups and `recommendation_service_group-retry*` |
 
 Publishers are responsible only for their emitted topic families. Consumers may
 `Read`/`Describe` their sources. Spring RetryTopic owns its own
@@ -72,7 +72,7 @@ The unauthenticated Kafka UI is not started in the secure overlay.
    `docker compose -f compose.yaml -f infra/compose/kafka-secure.yaml run --rm --no-deps --entrypoint python3 kafka-acl-init /opt/kafka/verify-acls.py`.
    The test verifies allowed Catalog publish / Engagement consume; denies
    User reading Book events and unauthorized cross-service writes; verifies
-   that authorized Engagement DLT and retry publishing/consumption succeed.
+   that authorized Engagement DLT and Recommendation preference retry publishing/consumption succeed.
    Denials must be real authorization errors, not just empty-topic timeouts.
 6. Stop isolated broker with `docker compose -f compose.yaml -f infra/compose/kafka-secure.yaml down -v`
    **only** in a disposable local environment; `-v` destroys persisted data.
@@ -185,3 +185,18 @@ python infra/scripts/kafka/verify-operator-replay.py
 
 See [Kafka recovery](KAFKA_RECOVERY_RUNBOOK.md) and
 [Kafka monitoring](KAFKA_MONITORING.md).
+
+### SEC-14 negative control
+
+Regenerate disposable credentials before running the broker smoke. The generator
+creates an authenticated local `acl_probe` with a fresh random password and
+**no grants**. Only the CLI fixture receives its client config. Never deploy this
+identity to a managed broker. The smoke requires an authorization rejection on
+both send and receive. Authentication failure or timeout fails the check.
+
+On the preference Avro stream, User publishes and Recommendation reads with
+`recommendation-service-preferences-avro`. Only Recommendation writes and reads
+its ordered diagnostic DLT. The test isolates topic denial with an allowed
+Engagement group and group denial with a shared Book topic. Run only against
+a disposable broker because the sentinels are transport bytes, not domain events.
+Use the separate replay workflow above to check payload identity and audit.

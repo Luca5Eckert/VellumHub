@@ -48,7 +48,7 @@ cleanup() {
 trap cleanup EXIT
 docker compose -f compose.yaml -f infra/compose/oidc-local.yaml config --quiet
 docker compose -f compose.yaml -f infra/compose/oidc-local.yaml up -d redis-gateway kafka postgres-user postgres-catalog postgres-engagement postgres-recommendation auth-postgres
-docker compose -f compose.yaml -f infra/compose/oidc-local.yaml up -d --build --no-deps user-service auth-service catalog-service engagement-service recommendation-service gateway-service
+docker compose -f compose.yaml -f infra/compose/oidc-local.yaml up -d --build user-service auth-service catalog-service engagement-service recommendation-service gateway-service
 for service in auth-service user-service catalog-service engagement-service recommendation-service gateway-service; do
   ready=0
   for attempt in $(seq 1 75); do
@@ -68,4 +68,13 @@ for service in auth-service user-service catalog-service engagement-service reco
   fi
 done
 VELLUM_VERIFY_OFFLINE=1 python3 infra/scripts/security/verify_oidc_lote2_flow.py
-echo "SEC-06/09 distributed E2E passed"
+# The offline probe restarts Auth. Verify real recovery before tearing down the stack.
+for attempt in $(seq 1 60); do
+  if curl --max-time 4 -fs http://127.0.0.1:9000/actuator/health >/dev/null; then
+    echo "SEC-06/09 distributed E2E passed, including Auth recovery"
+    exit 0
+  fi
+  sleep 2
+done
+echo "Auth did not recover after the offline probe" >&2
+exit 1

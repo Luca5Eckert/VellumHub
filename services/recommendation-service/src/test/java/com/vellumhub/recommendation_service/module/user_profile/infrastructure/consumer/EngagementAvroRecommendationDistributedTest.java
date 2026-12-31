@@ -47,9 +47,7 @@ import static org.mockito.Mockito.*;
 @Tag("distributed")
 @Tag("engagement-avro-e2e")
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.MOCK, properties={
-        "app.kafka.legacy-consumers.enabled=false",
-        "app.engagement.ratings.avro.consumer-enabled=true",
-        "app.engagement.reactions.avro.consumer-enabled=true",
+
         "app.kafka.recovery.max-retries=0",
         "spring.kafka.listener.concurrency=1"})
 class EngagementAvroRecommendationDistributedTest extends DistributedIntegrationTestSupport {
@@ -70,8 +68,8 @@ class EngagementAvroRecommendationDistributedTest extends DistributedIntegration
     @BeforeAll static void registerContracts() throws Exception {
         for (String name : List.of("RatingCreatedEvent","RatingUpdatedEvent","RatingDeletedEvent",
                 "RatingBaselineEvent","ReactionChangedEvent","ReactionBaselineEvent")) {
-            register(name,name.startsWith("Rating")?KafkaTopics.ENGAGEMENT_RATINGS_AVRO:
-                    KafkaTopics.ENGAGEMENT_REACTIONS_AVRO);
+            register(name,name.startsWith("Rating")?KafkaTopics.ENGAGEMENT_RATINGS:
+                    KafkaTopics.ENGAGEMENT_REACTIONS);
         }
     }
 
@@ -87,51 +85,51 @@ class EngagementAvroRecommendationDistributedTest extends DistributedIntegration
         features.save(BookFeature.create(book,vector,1.0));
         try (var producer=producer();
              var dlt=KafkaProbe.subscribe(KAFKA.getBootstrapServers(),
-                     KafkaTopics.ENGAGEMENT_RATINGS_AVRO+".recommendation-service-dlt",
+                     KafkaTopics.ENGAGEMENT_RATINGS+".recommendation-service-dlt",
                      "engagement-avro-dlt-test")) {
 
             var ratingBaseline=new RatingBaselineEvent(UUID.randomUUID(),Instant.now(),
                     820001L,user,book,7L);
-            send(producer,KafkaTopics.ENGAGEMENT_RATINGS_AVRO,user,ratingBaseline);
+            send(producer,KafkaTopics.ENGAGEMENT_RATINGS,user,ratingBaseline);
             checkpoint("RATING",820001L,7L);
             assertThat(profiles.findById(user)).isEmpty();
 
             var reactionBaseline=new ReactionBaselineEvent(UUID.randomUUID(),Instant.now(),
                     820002L,user,book,4L);
-            send(producer,KafkaTopics.ENGAGEMENT_REACTIONS_AVRO,user,reactionBaseline);
+            send(producer,KafkaTopics.ENGAGEMENT_REACTIONS,user,reactionBaseline);
             checkpoint("REACTION",820002L,4L);
             assertThat(profiles.findById(user)).isEmpty();
 
             long ratingId=820003L;
             var created=new RatingCreatedEvent(UUID.randomUUID(),Instant.now(),ratingId,
                     user,book,4,0L);
-            send(producer,KafkaTopics.ENGAGEMENT_RATINGS_AVRO,user,created);
+            send(producer,KafkaTopics.ENGAGEMENT_RATINGS,user,created);
             checkpoint("RATING",ratingId,0L);
             double initial=profiles.findById(user).orElseThrow().getTotalEngagementScore();
 
             var updated=new RatingUpdatedEvent(UUID.randomUUID(),Instant.now(),ratingId,
                     user,book,4,5,false,1L);
-            send(producer,KafkaTopics.ENGAGEMENT_RATINGS_AVRO,user,updated);
+            send(producer,KafkaTopics.ENGAGEMENT_RATINGS,user,updated);
             checkpoint("RATING",ratingId,1L);
 
             long reactionId=820004L;
             var reaction=new ReactionChangedEvent(UUID.randomUUID(),Instant.now(),
-                    reactionId,user,book,null,"POSITIVE","POSITIVE",0L);
-            send(producer,KafkaTopics.ENGAGEMENT_REACTIONS_AVRO,user,reaction);
+                    reactionId,user,book,null,"POSITIVE",0L);
+            send(producer,KafkaTopics.ENGAGEMENT_REACTIONS,user,reaction);
             checkpoint("REACTION",reactionId,0L);
             var transition=new ReactionChangedEvent(UUID.randomUUID(),Instant.now(),
-                    reactionId,user,book,"POSITIVE","VERY_POSITIVE","VERY_POSITIVE",1L);
-            send(producer,KafkaTopics.ENGAGEMENT_REACTIONS_AVRO,user,transition);
+                    reactionId,user,book,"POSITIVE","VERY_POSITIVE",1L);
+            send(producer,KafkaTopics.ENGAGEMENT_REACTIONS,user,transition);
             checkpoint("REACTION",reactionId,1L);
 
             var deleted=new RatingDeletedEvent(UUID.randomUUID(),Instant.now(),
                     ratingId,user,book,5,2L);
-            send(producer,KafkaTopics.ENGAGEMENT_RATINGS_AVRO,user,deleted);
+            send(producer,KafkaTopics.ENGAGEMENT_RATINGS,user,deleted);
             checkpoint("RATING",ratingId,2L);
             double finalScore=profiles.findById(user).orElseThrow().getTotalEngagementScore();
             assertThat(finalScore).isNotEqualTo(initial);
 
-            send(producer,KafkaTopics.ENGAGEMENT_RATINGS_AVRO,user,deleted);
+            send(producer,KafkaTopics.ENGAGEMENT_RATINGS,user,deleted);
             await().during(Duration.ofMillis(250)).atMost(Duration.ofSeconds(3))
                     .untilAsserted(() -> assertThat(
                             profiles.findById(user).orElseThrow().getTotalEngagementScore())
@@ -144,26 +142,26 @@ class EngagementAvroRecommendationDistributedTest extends DistributedIntegration
             assertThat(profiles.findById(v2RatingUser)).isEmpty();
             var ratingV2=new RatingCreatedEvent(UUID.randomUUID(),Instant.now(),820005L,
                     v2RatingUser,book,4,0L);
-            sendCompatibleV2(producer,KafkaTopics.ENGAGEMENT_RATINGS_AVRO,v2RatingUser,ratingV2);
+            sendCompatibleV2(producer,KafkaTopics.ENGAGEMENT_RATINGS,v2RatingUser,ratingV2);
             checkpoint("RATING",820005L,0L);
             assertThat(profiles.findById(v2RatingUser)).isPresent();
 
             assertThat(profiles.findById(v2ReactionUser)).isEmpty();
             var reactionV2=new ReactionChangedEvent(UUID.randomUUID(),Instant.now(),
-                    820006L,v2ReactionUser,book,null,"POSITIVE","POSITIVE",0L);
-            sendCompatibleV2(producer,KafkaTopics.ENGAGEMENT_REACTIONS_AVRO,v2ReactionUser,reactionV2);
+                    820006L,v2ReactionUser,book,null,"POSITIVE",0L);
+            sendCompatibleV2(producer,KafkaTopics.ENGAGEMENT_REACTIONS,v2ReactionUser,reactionV2);
             checkpoint("REACTION",820006L,0L);
             assertThat(profiles.findById(v2ReactionUser)).isPresent();
 
             var gap=new RatingUpdatedEvent(UUID.randomUUID(),Instant.now(),ratingId,
                     user,book,2,1,false,4L);
-            send(producer,KafkaTopics.ENGAGEMENT_RATINGS_AVRO,user,gap);
-            var dead=dlt.awaitRecord(KafkaTopics.ENGAGEMENT_RATINGS_AVRO+
+            send(producer,KafkaTopics.ENGAGEMENT_RATINGS,user,gap);
+            var dead=dlt.awaitRecord(KafkaTopics.ENGAGEMENT_RATINGS+
                     ".recommendation-service-dlt",user.toString(),Duration.ofSeconds(30),Duration.ofMillis(200));
             assertThat(dead.value()[0]).isEqualTo((byte)0);
             assertThat(ByteBuffer.wrap(dead.value(),1,4).getInt()).isPositive();
             assertThat(KafkaProbe.utf8HeaderValues(dead,"x-vellum-source-topic"))
-                    .containsExactly(KafkaTopics.ENGAGEMENT_RATINGS_AVRO);
+                    .containsExactly(KafkaTopics.ENGAGEMENT_RATINGS);
             assertThat(KafkaProbe.utf8HeaderValues(dead,"x-vellum-consumer-group"))
                     .containsExactly(KafkaConsumerGroups.RECOMMENDATION_RATINGS_AVRO);
             checkpoint("RATING",ratingId,2L);

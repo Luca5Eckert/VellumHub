@@ -157,11 +157,8 @@ Produced Kafka topics:
 
 | Topic | Trigger | Downstream use |
 |---|---|---|
-| `created-book` | Book creation or request approval | Recommendation book features, engagement book snapshot |
-| `updated-book` | Book update | Recommendation feature/metadata refresh |
-| `deleted-book` | Book deletion | Recommendation cleanup, engagement snapshot cleanup |
-| `created-reading-progress` | Reading status/progress initialization | Engagement reading history |
-| `updated-reading-progress` | Current page/progress update | Recommendation profile learning |
+| `book-events` / `book-events` | Book lifecycle through the transactional outbox | Ordered Recommendation and Engagement projections |
+| `reading-progress-events` / `reading-progress-events` | Progress lifecycle | Engagement history and Recommendation learning |
 
 Topic names and event payloads are defined in `lib/kafka-contracts`.
 

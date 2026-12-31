@@ -5,7 +5,6 @@ import com.vellumhub.catalog_service.module.book_progress.domain.exception.BookP
 import com.vellumhub.catalog_service.module.book_progress.domain.exception.BookProgressNotFoundException;
 import com.vellumhub.catalog_service.module.book_progress.domain.model.BookProgress;
 import com.vellumhub.catalog_service.module.book_progress.domain.model.ReadingProgressChange;
-import com.vellumhub.catalog_service.module.book_progress.domain.port.ReadingProgressWriteGate;
 import com.vellumhub.catalog_service.module.book_progress.domain.model.ReadingStatus;
 import com.vellumhub.catalog_service.module.book_progress.domain.port.BookProgressRepository;
 import org.springframework.stereotype.Component;
@@ -26,12 +25,10 @@ public class BookReadingsHandler {
     private final BookProgressRepository repository;
 
     private final UpdateBookProgressHandler progressEvents;
-    private final ReadingProgressWriteGate gate;
 
     public BookReadingsHandler(DefineBookStatusHandler defineStatus, BookProgressRepository repository,
-                               UpdateBookProgressHandler progressEvents, ReadingProgressWriteGate gate) {
+                               UpdateBookProgressHandler progressEvents) {
         this.progressEvents = progressEvents;
-        this.gate = gate;
         this.defineStatus = defineStatus;
         this.repository = repository;
     }
@@ -75,7 +72,6 @@ public class BookReadingsHandler {
 
     private Reading change(UUID bookId, UUID userId, UUID readingId, OffsetDateTime now,
                            Predicate<BookProgress> update, boolean recordsPages, boolean targetOnly) {
-        gate.requireWritable();
         var progress = repository.findOwnedReading(userId, bookId, readingId)
                 .orElseThrow(BookProgressNotFoundException::new);
         int oldPage = progress.getCurrentPage();
@@ -92,7 +88,6 @@ public class BookReadingsHandler {
 
     @Transactional
     public void delete(UUID bookId, UUID userId, UUID readingId) {
-        gate.requireWritable();
         var reading = repository.findOwnedReading(userId, bookId, readingId)
                 .orElseThrow(BookProgressNotFoundException::new);
         deleteAndPublish(reading, bookId, userId);
@@ -100,7 +95,6 @@ public class BookReadingsHandler {
 
     @Transactional
     public void deleteAll(UUID bookId, UUID userId) {
-        gate.requireWritable();
         var readings = repository.findHistory(userId, bookId);
         if (readings.isEmpty()) {
             throw new BookProgressNotFoundException();

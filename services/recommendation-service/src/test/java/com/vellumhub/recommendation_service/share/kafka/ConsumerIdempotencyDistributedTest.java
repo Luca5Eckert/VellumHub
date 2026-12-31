@@ -45,8 +45,7 @@ import static org.mockito.Mockito.*;
  * define correctness; mocks are limited to deterministic embedding inference.
  */
 @Tag("distributed")
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK,
-        properties = "app.kafka.legacy-consumers.enabled=false")
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 class ConsumerIdempotencyDistributedTest extends DistributedIntegrationTestSupport {
     @Autowired private ApplyBookEventUseCase books;
     @Autowired private ProcessOrderedReadingProgressUseCase progress;
@@ -93,13 +92,13 @@ class ConsumerIdempotencyDistributedTest extends DistributedIntegrationTestSuppo
             assertThat(KafkaProbe.utf8HeaderValues(dead,"x-vellum-source-topic"))
                     .containsExactly(KafkaTopics.BOOK_EVENTS);
             assertThat(KafkaProbe.utf8HeaderValues(dead,"x-vellum-consumer-group"))
-                    .containsExactly(KafkaConsumerGroups.RECOMMENDATION_SERVICE);
+                    .containsExactly(KafkaConsumerGroups.RECOMMENDATION_BOOK_AVRO);
         }
         await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
             assertThat(jdbc.queryForObject("""
                     SELECT COUNT(*) FROM kafka_consumer_quarantine
                     WHERE consumer_group=? AND source_topic=? AND status='BLOCKED'
-                    """, Integer.class,KafkaConsumerGroups.RECOMMENDATION_SERVICE,
+                    """, Integer.class,KafkaConsumerGroups.RECOMMENDATION_BOOK_AVRO,
                     KafkaTopics.BOOK_EVENTS)).isEqualTo(1);
         });
         assertThat(count("processed_events","event_id",event.eventId())).isZero();
@@ -242,8 +241,7 @@ class ConsumerIdempotencyDistributedTest extends DistributedIntegrationTestSuppo
             kafka.send(KafkaTopics.ENGAGEMENT_RATINGS,user.toString(),event).get(5,TimeUnit.SECONDS);
             var delivered = probe.awaitRecord(KafkaTopics.ENGAGEMENT_RATINGS, user.toString(),
                     Duration.ofSeconds(10), Duration.ofMillis(100));
-            assertThat(KafkaProbe.utf8HeaderValues(delivered, "__TypeId__"))
-                    .containsExactly("rating_created_event");
+            assertThat(delivered.value()[0]).isZero();
         }
         await().atMost(ASYNC_TIMEOUT).pollInterval(ASYNC_POLL_INTERVAL).untilAsserted(() -> {
             assertThat(count("processed_engagement_events","event_id",id)).isEqualTo(1);
@@ -294,8 +292,8 @@ class ConsumerIdempotencyDistributedTest extends DistributedIntegrationTestSuppo
 
     private double duplicateCount() {
         var counter=registry.find(VellumHubMetrics.KAFKA_EVENTS_DUPLICATE)
-                .tags("topic","engagement-events","event_type","RatingCreatedEvent",
-                        "consumer_group",KafkaConsumerGroups.RECOMMENDATION_SERVICE).counter();
+                .tags("topic",KafkaTopics.ENGAGEMENT_RATINGS,"event_type","RatingCreatedEvent",
+                        "consumer_group",KafkaConsumerGroups.RECOMMENDATION_RATINGS_AVRO).counter();
         return counter==null?0:counter.count();
     }
 
@@ -366,12 +364,12 @@ class ConsumerIdempotencyDistributedTest extends DistributedIntegrationTestSuppo
         saveBookFeature(book);
         var initial = new com.vellumhub.kafka.contracts.engagement.ReactionChangedEvent(
                 UUID.randomUUID(), Instant.now(), reactionId, user, book,
-                null, "POSITIVE", "POSITIVE", 0L);
+                null, "POSITIVE", 0L);
         assertThat(engagement.apply(initial)).isEqualTo(EventProcessingOutcome.APPLIED);
         double score = profiles.findById(user).orElseThrow().getTotalEngagementScore();
         var future = new com.vellumhub.kafka.contracts.engagement.ReactionChangedEvent(
                 UUID.randomUUID(), Instant.now(), reactionId, user, book,
-                "POSITIVE", "NEGATIVE", "NEGATIVE", 2L);
+                "POSITIVE", "NEGATIVE", 2L);
         assertThatThrownBy(() -> engagement.apply(future))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Missing engagement revision");
@@ -391,7 +389,7 @@ class ConsumerIdempotencyDistributedTest extends DistributedIntegrationTestSuppo
         saveBookFeature(book);
         var event = new com.vellumhub.kafka.contracts.engagement.ReactionChangedEvent(
                 UUID.randomUUID(), Instant.now(), reactionId, user, book,
-                null, "POSITIVE", "POSITIVE", 0L);
+                null, "POSITIVE", 0L);
         assertThat(engagement.apply(event)).isEqualTo(EventProcessingOutcome.APPLIED);
         double score = profiles.findById(user).orElseThrow().getTotalEngagementScore();
         assertThat(engagement.apply(event)).isEqualTo(EventProcessingOutcome.DUPLICATE);

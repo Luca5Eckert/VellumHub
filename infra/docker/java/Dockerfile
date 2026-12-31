@@ -2,7 +2,7 @@
 # Every deployable service builds independently. Keep this matrix in sync with
 # compose.yaml and .github/workflows/verify-images.yml.
 ARG MAVEN_IMAGE=maven:3.9.9-eclipse-temurin-21
-ARG DEPS_STAGE=deps-avro
+ARG DEPS_STAGE=deps-kafka
 ARG RUNTIME_IMAGE=eclipse-temurin:21-jre-alpine
 
 FROM ${MAVEN_IMAGE} AS deps-jwt
@@ -17,11 +17,6 @@ FROM deps-jwt AS deps-kafka
 COPY lib/kafka-contracts/pom.xml lib/kafka-contracts/pom.xml
 COPY lib/kafka-contracts/src lib/kafka-contracts/src
 RUN mvn -B -ntp -f lib/kafka-contracts/pom.xml install -Dmaven.test.skip=true
-
-FROM deps-kafka AS deps-avro
-COPY lib/kafka-avro-contracts/pom.xml lib/kafka-avro-contracts/pom.xml
-COPY lib/kafka-avro-contracts/src lib/kafka-avro-contracts/src
-RUN mvn -B -ntp -f lib/kafka-avro-contracts/pom.xml install -Dmaven.test.skip=true
 
 FROM ${DEPS_STAGE} AS build
 ARG SERVICE

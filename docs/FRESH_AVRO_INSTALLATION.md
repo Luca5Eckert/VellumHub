@@ -6,11 +6,11 @@ Use este procedimento para ambientes **sem dados legados**: ele seleciona as rot
 
 | Emissor | Rota | Consumidores |
 | --- | --- | --- |
-| Catalog | Book Changed: `book-events.avro` | Engagement e Recommendation |
-| Catalog | Reading Progress: `reading-progress-events.avro` | Engagement e Recommendation |
-| Engagement | Ratings: `engagement.ratings.v1.avro` | Recommendation |
-| Engagement | Reactions: `engagement.reactions.v1.avro` | Recommendation |
-| User | Preferences: `user-preference-events.avro` | Recommendation |
+| Catalog | Book Changed: `book-events` | Engagement e Recommendation |
+| Catalog | Reading Progress: `reading-progress-events` | Engagement e Recommendation |
+| Engagement | Ratings: `engagement.ratings.v1` | Recommendation |
+| Engagement | Reactions: `engagement.reactions.v1` | Recommendation |
+| User | Preferences: `user-preference-events` | Recommendation |
 
 Os subjects de `infra/schema-registry/contracts.json` são registrados antes da criação de fatos. Usa-se Confluent-compatible Avro, `TopicRecordNameStrategy`, `BACKWARD_TRANSITIVE` e `auto.register.schemas=false`. O Registry 3.1.7 persiste metadados/IDs em PostgreSQL dedicado; Kafka e dados dos aplicativos continuam em volumes separados.
 
@@ -73,7 +73,7 @@ Os arquivos Kustomize antigos `local` e `prod` **não foram alterados**. Em AWS/
 
 ## Preferências no Kafka
 
-O bootstrap registra `user-preference-events.avro` e ativa o publisher de User
+O bootstrap registra `user-preference-events` e ativa o publisher de User
 e o consumidor ordenado de Recommendation. Cada usuário começa na revisão
 Avro zero. A revisão Avro gravada no outbox determina o formato de cada
 envio, inclusive nas tentativas posteriores.

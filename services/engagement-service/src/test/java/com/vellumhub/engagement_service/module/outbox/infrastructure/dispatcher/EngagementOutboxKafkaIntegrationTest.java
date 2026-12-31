@@ -19,7 +19,6 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
 import org.springframework.kafka.core.DefaultKafkaProducerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.kafka.support.serializer.JsonSerializer;
 import org.springframework.kafka.test.EmbeddedKafkaBroker;
 import org.springframework.kafka.test.context.EmbeddedKafka;
 import org.springframework.kafka.test.utils.KafkaTestUtils;
@@ -64,17 +63,15 @@ class EngagementOutboxKafkaIntegrationTest {
         jdbc.update("UPDATE outbox_events SET next_attempt_at=now() WHERE event_id=?",event.eventId());
 
         Map<String,Object> props=KafkaTestUtils.producerProps(broker);
-        props.put("spring.json.type.mapping",
-                "rating_created_event:com.vellumhub.kafka.contracts.engagement.RatingCreatedEvent");
-        var factory=new DefaultKafkaProducerFactory<String,Object>(props,
-                new StringSerializer(),new JsonSerializer<>());
+        props.put("key.serializer", StringSerializer.class);
+        var factory = new DefaultKafkaProducerFactory<String, Object>(props);
         try {
             var dispatcher=new OutboxDispatcher(store,
-                    new KafkaOutboxTransport(new KafkaTemplate<>(factory)),new SimpleMeterRegistry());
+                    new KafkaOutboxTransport(new com.vellumhub.engagement_service.module.outbox.infrastructure.kafka.EngagementAvroPublisher(factory, com.vellumhub.testing.distributed.avro.CanonicalWire.url())),new SimpleMeterRegistry());
             var consumerProps=KafkaTestUtils.consumerProps("outbox-engagement-test","false",broker);
             consumerProps.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG,"earliest");
-            try(var consumer=new DefaultKafkaConsumerFactory<String,String>(consumerProps,
-                    new StringDeserializer(),new StringDeserializer()).createConsumer()) {
+            try(var consumer=new DefaultKafkaConsumerFactory<String,byte[]>(consumerProps,
+                    new StringDeserializer(),new org.apache.kafka.common.serialization.ByteArrayDeserializer()).createConsumer()) {
                 consumer.subscribe(java.util.List.of(KafkaTopics.ENGAGEMENT_RATINGS));
                 dispatcher.dispatch();
                 await().atMost(Duration.ofSeconds(25)).untilAsserted(()->{
@@ -86,9 +83,9 @@ class EngagementOutboxKafkaIntegrationTest {
                 for(int i=0;i<10 && !found;i++) {
                     var records=consumer.poll(Duration.ofSeconds(1));
                     for(var record:records) {
-                        if(record.value().contains(event.eventId().toString())) {
+                        if(com.vellumhub.testing.distributed.avro.CanonicalWire.decoded(record.topic(), record.value()).contains(event.eventId().toString())) {
                             assertThat(record.key()).isEqualTo(event.userId().toString());
-                            assertThat(record.value()).contains("\"ratingId\":9403");
+                            assertThat(com.vellumhub.testing.distributed.avro.CanonicalWire.decoded(record.topic(), record.value())).contains("\"ratingId\":9403");
                             found=true;
                         }
                     }

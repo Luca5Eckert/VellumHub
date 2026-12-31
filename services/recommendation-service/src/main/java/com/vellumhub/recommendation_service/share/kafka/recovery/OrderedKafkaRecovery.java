@@ -1,6 +1,5 @@
 package com.vellumhub.recommendation_service.share.kafka.recovery;
 
-import com.fasterxml.jackson.databind.json.JsonMapper;
 import io.micrometer.core.instrument.MeterRegistry;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.Consumer;
@@ -8,7 +7,6 @@ import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.common.TopicPartition;
-import org.apache.kafka.common.header.Header;
 import org.apache.kafka.common.header.internals.RecordHeaders;
 import org.apache.kafka.common.serialization.ByteArraySerializer;
 import org.apache.kafka.common.serialization.StringSerializer;
@@ -59,7 +57,6 @@ public class OrderedKafkaRecovery {
     private final KafkaTemplate<String, byte[]> publisher;
     private final KafkaListenerEndpointRegistry registry;
     private final MeterRegistry metrics;
-    private final JsonMapper mapper = JsonMapper.builder().findAndAddModules().build();
     private final String service;
     private final long retryBackoffMs;
     private final long maxRetries;
@@ -156,14 +153,12 @@ public class OrderedKafkaRecovery {
     private void quarantine(ConsumerRecord<?, ?> record, Exception error, String group) {
         String dltTopic = record.topic() + "." + service + "-dlt";
         String category = classify(error);
-        UUID eventId = eventId(record.value());
+        UUID eventId = eventId(record.headers().lastHeader(EVENT_ID));
         try {
             // DLT publication is acknowledged BEFORE recording a recoverable block.
             // The original Kafka offset is not committed; duplicate DLT copies after
             // a crash are possible and are distinguished by source coordinates.
             var headers = new RecordHeaders();
-            Header typeId = record.headers().lastHeader("__TypeId__");
-            if (typeId != null) headers.add("__TypeId__", typeId.value());
             add(headers, SOURCE_TOPIC, record.topic());
             add(headers, SOURCE_PARTITION, Integer.toString(record.partition()));
             add(headers, SOURCE_OFFSET, Long.toString(record.offset()));
@@ -175,8 +170,7 @@ public class OrderedKafkaRecovery {
                     && correlation.value().length <= 128) {
                 headers.add("x-correlation-id", correlation.value());
             }
-            byte[] payload = record.value() instanceof byte[] bytes
-                    ? bytes : mapper.writeValueAsBytes(record.value());
+            byte[] payload = (byte[]) record.value();
             publisher.send(new ProducerRecord<>(dltTopic, null,
                     record.key() == null ? null : record.key().toString(), payload, headers)).get(10, TimeUnit.SECONDS);
             jdbc.update("""
@@ -212,12 +206,11 @@ public class OrderedKafkaRecovery {
         }
     }
 
-    private UUID eventId(Object value) {
-        if (value == null) return null;
+    private UUID eventId(org.apache.kafka.common.header.Header header) {
+        if (header == null || header.value() == null || header.value().length != 36) return null;
         try {
-            var id = mapper.valueToTree(value).path("eventId").asText("");
-            return id.isBlank() ? null : UUID.fromString(id);
-        } catch (RuntimeException ignored) {
+            return UUID.fromString(new String(header.value(), StandardCharsets.US_ASCII));
+        } catch (IllegalArgumentException invalidId) {
             return null;
         }
     }

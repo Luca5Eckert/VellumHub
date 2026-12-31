@@ -56,17 +56,18 @@ class BookOutboxKafkaDistributedTest extends KafkaIntegrationTestSupport {
                     BookChangedEvent.Kind.CREATED,
                     new BookChangedEvent.State("Dune","SF",1965,null,"Herbert","ISBN",400,"Ace",List.of("SF")));
             var store=new JdbcOutboxStore(jdbc);
-            var sender=new KafkaOutboxTransport(new KafkaTemplate<>(producerFactory));
+            var sender=new KafkaOutboxTransport(
+                    new com.vellumhub.catalog_service.module.outbox.infrastructure.kafka.BookAvroPublisher(producerFactory, com.vellumhub.testing.distributed.avro.CanonicalWire.url()),
+                    new com.vellumhub.catalog_service.module.outbox.infrastructure.kafka.ReadingProgressAvroPublisher(producerFactory, com.vellumhub.testing.distributed.avro.CanonicalWire.url()));
             var dispatcher=new OutboxDispatcher(store,sender,new SimpleMeterRegistry());
             try(var probe=KafkaProbe.subscribe(KAFKA.getBootstrapServers(),KafkaTopics.BOOK_EVENTS,"book-outbox")) {
                 new JdbcOutboxWriter(jdbc).append(OutboxMessage.book(fact));
                 dispatcher.dispatch();
                 var record=probe.awaitRecord(KafkaTopics.BOOK_EVENTS,id.toString(),
                         ASYNC_TIMEOUT,ASYNC_POLL_INTERVAL);
-                assertThat(new String(record.value(),StandardCharsets.UTF_8))
+                assertThat(com.vellumhub.testing.distributed.avro.CanonicalWire.decoded(record.topic(), record.value()))
                         .contains(eventId.toString()).contains("\"revision\":0");
-                assertThat(KafkaProbe.utf8HeaderValues(record,"__TypeId__"))
-                        .contains("book_changed_event");
+                assertThat(record.value()[0]).isZero();
                 await().atMost(Duration.ofSeconds(15)).untilAsserted(()->assertThat(
                     jdbc.queryForObject("SELECT status FROM outbox_events WHERE event_id=?",
                         String.class,eventId)).isEqualTo("PUBLISHED"));
@@ -99,7 +100,9 @@ class BookOutboxKafkaDistributedTest extends KafkaIntegrationTestSupport {
                             org.mockito.ArgumentMatchers.eq(eventId),
                             org.mockito.ArgumentMatchers.any(UUID.class));
             var dispatcher = new OutboxDispatcher(store,
-                    new KafkaOutboxTransport(new KafkaTemplate<>(producerFactory)),
+                    new KafkaOutboxTransport(
+                    new com.vellumhub.catalog_service.module.outbox.infrastructure.kafka.BookAvroPublisher(producerFactory, com.vellumhub.testing.distributed.avro.CanonicalWire.url()),
+                    new com.vellumhub.catalog_service.module.outbox.infrastructure.kafka.ReadingProgressAvroPublisher(producerFactory, com.vellumhub.testing.distributed.avro.CanonicalWire.url())),
                     new SimpleMeterRegistry());
             try (var probe = KafkaProbe.subscribe(KAFKA.getBootstrapServers(),
                     KafkaTopics.BOOK_EVENTS, "ack-recovery-aff")) {
@@ -107,7 +110,7 @@ class BookOutboxKafkaDistributedTest extends KafkaIntegrationTestSupport {
                 dispatcher.dispatch();
                 var first = probe.awaitRecord(KafkaTopics.BOOK_EVENTS, book.toString(),
                         ASYNC_TIMEOUT, ASYNC_POLL_INTERVAL);
-                assertThat(new String(first.value(), StandardCharsets.UTF_8))
+                assertThat(com.vellumhub.testing.distributed.avro.CanonicalWire.decoded(first.topic(), first.value()))
                         .contains(eventId.toString());
                 org.mockito.Mockito.verify(store, org.mockito.Mockito.timeout(15000))
                         .published(org.mockito.ArgumentMatchers.eq(eventId),
@@ -121,7 +124,7 @@ class BookOutboxKafkaDistributedTest extends KafkaIntegrationTestSupport {
                 dispatcher.dispatch();
                 var replay = probe.awaitRecord(KafkaTopics.BOOK_EVENTS, book.toString(),
                         ASYNC_TIMEOUT, ASYNC_POLL_INTERVAL);
-                assertThat(new String(replay.value(), StandardCharsets.UTF_8))
+                assertThat(com.vellumhub.testing.distributed.avro.CanonicalWire.decoded(replay.topic(), replay.value()))
                         .contains(eventId.toString());
                 await().atMost(Duration.ofSeconds(15)).untilAsserted(() ->
                         assertThat(jdbc.queryForObject(
@@ -180,12 +183,14 @@ class BookOutboxKafkaDistributedTest extends KafkaIntegrationTestSupport {
             try (var probe = KafkaProbe.subscribe(KAFKA.getBootstrapServers(),
                     KafkaTopics.BOOK_EVENTS, "outage-recovery-aff")) {
                 var healthyDispatcher = new OutboxDispatcher(store,
-                        new KafkaOutboxTransport(new KafkaTemplate<>(producerFactory)),
+                        new KafkaOutboxTransport(
+                    new com.vellumhub.catalog_service.module.outbox.infrastructure.kafka.BookAvroPublisher(producerFactory, com.vellumhub.testing.distributed.avro.CanonicalWire.url()),
+                    new com.vellumhub.catalog_service.module.outbox.infrastructure.kafka.ReadingProgressAvroPublisher(producerFactory, com.vellumhub.testing.distributed.avro.CanonicalWire.url())),
                         new SimpleMeterRegistry());
                 healthyDispatcher.dispatch();
                 var delivered = probe.awaitRecord(KafkaTopics.BOOK_EVENTS, book.toString(),
                         ASYNC_TIMEOUT, ASYNC_POLL_INTERVAL);
-                assertThat(new String(delivered.value(), StandardCharsets.UTF_8))
+                assertThat(com.vellumhub.testing.distributed.avro.CanonicalWire.decoded(delivered.topic(), delivered.value()))
                         .contains(eventId.toString());
                 await().atMost(Duration.ofSeconds(15)).untilAsserted(() ->
                         assertThat(jdbc.queryForObject(
@@ -201,4 +206,3 @@ class BookOutboxKafkaDistributedTest extends KafkaIntegrationTestSupport {
     }
 
 }
-

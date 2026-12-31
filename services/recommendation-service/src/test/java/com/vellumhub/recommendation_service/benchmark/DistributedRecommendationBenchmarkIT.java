@@ -4,8 +4,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vellumhub.recommendation_service.support.UnavailableUpstreamProbe;
 import com.vellumhub.kafka.contracts.KafkaConsumerGroups;
 import com.vellumhub.kafka.contracts.KafkaTopics;
-import com.vellumhub.kafka.contracts.book.CreateBookEvent;
-import com.vellumhub.kafka.contracts.engagement.CreatedRatingEvent;
+import com.vellumhub.kafka.contracts.book.BookChangedEvent;
+import com.vellumhub.kafka.contracts.engagement.RatingCreatedEvent;
 import com.vellumhub.recommendation_service.module.book_feature.domain.port.EmbeddingBookProvider;
 import com.vellumhub.recommendation_service.support.DistributedIntegrationTestSupport;
 import org.apache.kafka.clients.admin.AdminClient;
@@ -151,7 +151,7 @@ class DistributedRecommendationBenchmarkIT extends DistributedIntegrationTestSup
         UUID bookId = deterministicUuid("signal-book-" + scenario.id(), 0);
         insertSignalBook(bookId);
 
-        long dltBefore = topicEndOffset(KafkaTopics.CREATED_RATING + KafkaTopics.DLT_SUFFIX);
+        long dltBefore = topicEndOffset(KafkaTopics.ENGAGEMENT_RATINGS + ".recommendation-service-dlt");
         List<PendingEvent> pending = new ArrayList<>();
         long scenarioStartedNanos = System.nanoTime();
         long lastPublishedNanos = scenarioStartedNanos;
@@ -176,17 +176,15 @@ class DistributedRecommendationBenchmarkIT extends DistributedIntegrationTestSup
                 lastPublishedNanos = event.publishedNanos();
 
                 CompletableFuture<SendResult<String, Object>> future = kafkaTemplate.send(
-                        KafkaTopics.CREATED_RATING,
+                        KafkaTopics.ENGAGEMENT_RATINGS,
                         userId.toString(),
-                        new CreatedRatingEvent(
+                        new RatingCreatedEvent(
                                 correlationId,
                                 Instant.parse(event.publishedAt()),
                                 Integer.toUnsignedLong((scenario.id() + ":" + index).hashCode()) + 1L,
                                 userId,
                                 bookId,
-                                null,
-                                5,
-                                false
+                                5, 0L
                         )
                 );
                 attempts.add(new PublishAttempt(event, future));
@@ -200,7 +198,7 @@ class DistributedRecommendationBenchmarkIT extends DistributedIntegrationTestSup
                 }
             }
 
-            maximumLag = Math.max(maximumLag, consumerLag(KafkaTopics.CREATED_RATING));
+            maximumLag = Math.max(maximumLag, consumerLag(KafkaTopics.ENGAGEMENT_RATINGS));
 
             if (scenario.awaitProjectionPerEvent()) {
                 maximumLag = Math.max(maximumLag, awaitProjections(attempts.stream()
@@ -225,7 +223,7 @@ class DistributedRecommendationBenchmarkIT extends DistributedIntegrationTestSup
 
         int projected = (int) pending.stream().filter(PendingEvent::projected).count();
         int failures = scenario.events() - projected;
-        long dltAfter = topicEndOffset(KafkaTopics.CREATED_RATING + KafkaTopics.DLT_SUFFIX);
+        long dltAfter = topicEndOffset(KafkaTopics.ENGAGEMENT_RATINGS + ".recommendation-service-dlt");
         double durationMillis = nanosToMillis(scenarioFinishedNanos - scenarioStartedNanos);
         double eventsPerSecond = durationMillis == 0.0
                 ? 0.0
@@ -267,17 +265,15 @@ class DistributedRecommendationBenchmarkIT extends DistributedIntegrationTestSup
                 System.nanoTime()
         );
         kafkaTemplate.send(
-                KafkaTopics.CREATED_RATING,
+                KafkaTopics.ENGAGEMENT_RATINGS,
                 readUserId.toString(),
-                new CreatedRatingEvent(
+                new RatingCreatedEvent(
                         deterministicUuid("read-rating-event", 0),
                         Instant.now(),
                         1L,
                         readUserId,
                         books.getFirst(),
-                        null,
-                        5,
-                        false
+                        5, 0L
                 )
         ).get(5, TimeUnit.SECONDS);
         awaitProjections(List.of(profileSignal));
@@ -330,16 +326,17 @@ class DistributedRecommendationBenchmarkIT extends DistributedIntegrationTestSup
         for (int index = 0; index < RECOMMENDATION_CATALOG_SIZE; index++) {
             UUID bookId = deterministicUuid("read-book", index);
             bookIds.add(bookId);
-            CreateBookEvent event = new CreateBookEvent(
-                    bookId,
+            BookChangedEvent event = new BookChangedEvent(
+                    UUID.randomUUID(), Instant.now(), bookId, 0, BookChangedEvent.Kind.CREATED,
+                    new BookChangedEvent.State(
                     "Benchmark Book " + index,
                     "Materialized local recommendation state " + index,
                     2026,
                     "https://example.test/benchmark/" + index + ".jpg",
-                    "VellumHub Benchmark",
-                    List.of("distributed-systems", "benchmark")
+                    "VellumHub Benchmark", null, 300, "Benchmark",
+                    List.of("distributed-systems", "benchmark"))
             );
-            sends.add(kafkaTemplate.send(KafkaTopics.CREATED_BOOK, bookId.toString(), event));
+            sends.add(kafkaTemplate.send(KafkaTopics.BOOK_EVENTS, bookId.toString(), event));
         }
 
         for (CompletableFuture<SendResult<String, Object>> send : sends) {
@@ -423,7 +420,7 @@ class DistributedRecommendationBenchmarkIT extends DistributedIntegrationTestSup
 
         while (System.nanoTime() < deadline) {
             markProjected(events);
-            maximumLag = Math.max(maximumLag, consumerLag(KafkaTopics.CREATED_RATING));
+            maximumLag = Math.max(maximumLag, consumerLag(KafkaTopics.ENGAGEMENT_RATINGS));
             boolean complete = events.stream()
                     .filter(event -> event.failure() == null)
                     .allMatch(PendingEvent::projected);
@@ -458,7 +455,7 @@ class DistributedRecommendationBenchmarkIT extends DistributedIntegrationTestSup
     private double awaitConsumerCatchUp(long lastPublishedNanos) throws Exception {
         long deadline = System.nanoTime() + BENCHMARK_TIMEOUT.toNanos();
         while (System.nanoTime() < deadline) {
-            if (consumerLag(KafkaTopics.CREATED_RATING) == 0L) {
+            if (consumerLag(KafkaTopics.ENGAGEMENT_RATINGS) == 0L) {
                 return nanosToMillis(System.nanoTime() - lastPublishedNanos);
             }
             Thread.sleep(PROJECTION_POLL_INTERVAL.toMillis());
@@ -481,7 +478,7 @@ class DistributedRecommendationBenchmarkIT extends DistributedIntegrationTestSup
                 .all()
                 .get(5, TimeUnit.SECONDS);
         Map<TopicPartition, OffsetAndMetadata> committed = adminClient
-                .listConsumerGroupOffsets(KafkaConsumerGroups.RECOMMENDATION_SERVICE)
+                .listConsumerGroupOffsets(KafkaConsumerGroups.RECOMMENDATION_RATINGS_AVRO)
                 .partitionsToOffsetAndMetadata()
                 .get(5, TimeUnit.SECONDS);
 
@@ -547,9 +544,9 @@ class DistributedRecommendationBenchmarkIT extends DistributedIntegrationTestSup
                 configuration.profile(),
                 SEED,
                 configuration.scenarios(),
-                CreatedRatingEvent.class.getSimpleName(),
-                KafkaTopics.CREATED_RATING,
-                KafkaConsumerGroups.RECOMMENDATION_SERVICE,
+                RatingCreatedEvent.class.getSimpleName(),
+                KafkaTopics.ENGAGEMENT_RATINGS,
+                KafkaConsumerGroups.RECOMMENDATION_RATINGS_AVRO,
                 configuration.readWarmupRequests(),
                 configuration.readMeasuredRequests(),
                 1,

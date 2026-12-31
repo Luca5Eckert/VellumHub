@@ -1,8 +1,8 @@
 package com.vellumhub.user_service.module.user_preference.infrastructure;
 
+import com.vellumhub.kafka.avro.CanonicalRecord;
 import com.vellumhub.kafka.avro.UserPreferenceAvroMapper;
 import com.vellumhub.kafka.contracts.KafkaTopics;
-import com.vellumhub.kafka.contracts.user.CreateUserPreferenceEvent;
 import com.vellumhub.kafka.contracts.user.UserPreferenceChanged;
 import io.confluent.kafka.serializers.KafkaAvroSerializer;
 import jakarta.annotation.PreDestroy;
@@ -18,11 +18,11 @@ import java.util.HashMap;
 import java.util.concurrent.CompletableFuture;
 
 @Component
-class PreferenceAvroPublisher {
+public class PreferenceAvroPublisher {
     private final DefaultKafkaProducerFactory<String, Object> factory;
     private final KafkaTemplate<String, Object> template;
 
-    PreferenceAvroPublisher(ProducerFactory<String, CreateUserPreferenceEvent> existing,
+    PreferenceAvroPublisher(ProducerFactory<String, Object> existing,
                             @Value("${app.preference-outbox.registry-url:http://127.0.0.1:18081/apis/ccompat/v7}")
                             String registryUrl) {
         if (!registryUrl.startsWith("http://") && !registryUrl.startsWith("https://")) {
@@ -39,9 +39,9 @@ class PreferenceAvroPublisher {
         template = new KafkaTemplate<>(factory);
     }
 
-    CompletableFuture<SendResult<String, Object>> send(UserPreferenceChanged event) {
-        return template.send(KafkaTopics.USER_PREFERENCE_EVENTS_AVRO, event.userId().toString(),
-                UserPreferenceAvroMapper.toAvro(event));
+    public CompletableFuture<SendResult<String, Object>> send(UserPreferenceChanged event) {
+        return template.send(CanonicalRecord.of(KafkaTopics.USER_PREFERENCE_EVENTS, event.userId().toString(),
+                UserPreferenceAvroMapper.toAvro(event)));
     }
 
     @PreDestroy

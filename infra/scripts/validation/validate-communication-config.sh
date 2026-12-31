@@ -110,10 +110,10 @@ fi
 echo ""
 echo -e "${BLUE}Test 5: Kafka Event Producers${NC}"
 
-if [ -f "$PROJECT_ROOT/services/catalog-service/src/main/java/com/vellumhub/catalog_service/module/book/infrastructure/producer/KafkaBookEventProducer.java" ]; then
-    print_result "Catalog Event Producer" "PASS" "KafkaBookEventProducer exists"
+if [ -f "$PROJECT_ROOT/services/catalog-service/src/main/java/com/vellumhub/catalog_service/module/book/application/event/OutboxBookChangeWriter.java" ]; then
+    print_result "Catalog Event Producer" "PASS" "OutboxBookChangeWriter exists"
 else
-    print_result "Catalog Event Producer" "FAIL" "KafkaBookEventProducer not found"
+    print_result "Catalog Event Producer" "FAIL" "OutboxBookChangeWriter not found"
 fi
 
 if [ -f "$PROJECT_ROOT/services/engagement-service/src/main/java/com/vellumhub/engagement_service/module/rating/application/event/RatingEventRecorder.java" ]; then
@@ -127,10 +127,9 @@ echo ""
 echo -e "${BLUE}Test 6: Kafka Event Consumers${NC}"
 
 consumers=(
-    "CreateBookConsumerEvent"
-    "UpdateBookConsumerEvent"
-    "DeleteBookConsumerEvent"
-    "CreatedRatingConsumerEvent"
+    "OrderedBookEventConsumer"
+    "OrderedBookAvroConsumer"
+    "OrderedEngagementEventConsumer"
 )
 
 for consumer in "${consumers[@]}"; do

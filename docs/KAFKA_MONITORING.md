@@ -102,16 +102,11 @@ You can connect JMX monitoring tools (like JConsole or VisualVM) to `localhost:9
 
 ## Kafka Topics
 
-The system uses the following Kafka topics for event-driven communication. Legacy topics stay while `KAFKA_LEGACY_CONSUMERS_ENABLED=true`; ACLs per topic are in [Kafka service identities](KAFKA_SERVICE_IDENTITIES.md).
+The system uses the following Kafka topics for event-driven communication. ACLs per topic are in [Kafka service identities](KAFKA_SERVICE_IDENTITIES.md).
 
 | Topic | Producer | Consumer | Purpose |
 |-------|----------|----------|---------|
-| `created-book` | Catalog Service | Recommendation Service | Book creation events |
-| `updated-book` | Catalog Service | Recommendation Service | Book update events |
-| `deleted-book` | Catalog Service | Recommendation Service | Book deletion events |
-| `created-rating` | Engagement Service | Recommendation Service | First persisted rating events |
-| `updated-rating` | Engagement Service | Recommendation Service (legacy listener) | Existing-rating transition events |
-| `book-events` / `book-events.avro` | Catalog Service (outbox) | Engagement, Recommendation | Canonical Book state (JSON default, Avro opt-in) |
+| `book-events` / `book-events` | Catalog Service (outbox) | Engagement, Recommendation | Canonical Book state (JSON default, Avro opt-in) |
 | `reading-progress-events` / `.avro` | Catalog Service (outbox) | Engagement, Recommendation | Canonical reading progress |
 | `engagement.ratings.v1` / `.avro` | Engagement Service (outbox) | Recommendation Service | Canonical rating facts |
 | `engagement.reactions.v1` / `.avro` | Engagement Service (outbox) | Recommendation Service | Canonical reaction facts |
@@ -213,7 +208,7 @@ docker compose exec -T kafka kafka-consumer-groups \
 ```bash
 docker compose exec -T kafka kafka-console-consumer \
   --bootstrap-server kafka:29092 \
-  --topic created-book \
+  --topic book-events \
   --from-beginning \
   --max-messages 10
 ```

@@ -18,6 +18,46 @@ x-otel-java-env: &otel-java-env
   OTEL_TRACES_SAMPLER_ARG: "1.0"
 
 services:
+  registry-postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: registrydb
+      POSTGRES_USER: registry_user
+      POSTGRES_PASSWORD: ${REGISTRY_DB_PASSWORD:-local_registry}
+    volumes: [registry_postgres_data:/var/lib/postgresql/data]
+    networks: [vellum-network]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U registry_user -d registrydb"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+  schema-registry:
+    image: apicurio/apicurio-registry:3.1.7
+    restart: unless-stopped
+    environment:
+      APICURIO_STORAGE_KIND: sql
+      APICURIO_STORAGE_SQL_KIND: postgresql
+      APICURIO_DATASOURCE_URL: jdbc:postgresql://registry-postgres:5432/registrydb
+      APICURIO_DATASOURCE_USERNAME: registry_user
+      APICURIO_DATASOURCE_PASSWORD: ${REGISTRY_DB_PASSWORD:-local_registry}
+      QUARKUS_OIDC_TENANT_ENABLED: "false"
+    ports: ["127.0.0.1:18081:8080"]
+    networks: [vellum-network]
+    depends_on:
+      registry-postgres: {condition: service_healthy}
+  registry-bootstrap:
+    image: python:3.12-alpine
+    network_mode: service:schema-registry
+    depends_on:
+      schema-registry: {condition: service_started}
+    working_dir: /workspace
+    volumes:
+      - ./infra/schema-registry:/workspace/infra/schema-registry:ro
+      - ./lib/kafka-contracts/src/main/avro:/workspace/lib/kafka-contracts/src/main/avro:ro
+      - ./integration-tests/schema-evolution-poc/src/test/resources/history:/workspace/integration-tests/schema-evolution-poc/src/test/resources/history:ro
+      - ./tools/schema_registry:/workspace/tools/schema_registry:ro
+    command: [sh, tools/schema_registry/bootstrap.sh]
 
   # GATEWAY LAYER
   gateway-service:
@@ -360,10 +400,12 @@ services:
       <<: *java-build
       args:
         SERVICE: catalog-service
-        DEPS_STAGE: deps-avro
+        DEPS_STAGE: deps-kafka
     restart: on-failure
     env_file: .env
     environment:
+      BOOK_AVRO_REGISTRY_URL: http://schema-registry:8080/apis/ccompat/v7
+      READING_PROGRESS_AVRO_REGISTRY_URL: http://schema-registry:8080/apis/ccompat/v7
       <<: *otel-java-env
       SPRING_PROFILES_ACTIVE: prod
       SERVER_PORT: 8080
@@ -390,6 +432,7 @@ services:
     networks:
       - vellum-network
     depends_on:
+      registry-bootstrap: {condition: service_completed_successfully}
       postgres-catalog:
         condition: service_healthy
       # Cache is optional; Catalog must start when Redis is down.
@@ -407,10 +450,13 @@ services:
       <<: *java-build
       args:
         SERVICE: engagement-service
-        DEPS_STAGE: deps-avro
+        DEPS_STAGE: deps-kafka
     restart: on-failure
     env_file: .env
     environment:
+      BOOK_AVRO_REGISTRY_URL: http://schema-registry:8080/apis/ccompat/v7
+      READING_PROGRESS_AVRO_REGISTRY_URL: http://schema-registry:8080/apis/ccompat/v7
+      ENGAGEMENT_AVRO_REGISTRY_URL: http://schema-registry:8080/apis/ccompat/v7
       <<: *otel-java-env
       SPRING_PROFILES_ACTIVE: prod
       SERVER_PORT: 8080
@@ -431,6 +477,7 @@ services:
     networks:
       - vellum-network
     depends_on:
+      registry-bootstrap: {condition: service_completed_successfully}
       postgres-engagement:
         condition: service_healthy
       kafka:
@@ -499,10 +546,11 @@ services:
       <<: *java-build
       args:
         SERVICE: user-service
-        DEPS_STAGE: deps-avro
+        DEPS_STAGE: deps-kafka
     restart: on-failure
     env_file: .env
     environment:
+      USER_PREFERENCE_AVRO_REGISTRY_URL: "http://schema-registry:8080/apis/ccompat/v7"
       <<: *otel-java-env
       SPRING_PROFILES_ACTIVE: prod
       SERVER_PORT: 8080
@@ -525,6 +573,7 @@ services:
     networks:
       - vellum-network
     depends_on:
+      registry-bootstrap: {condition: service_completed_successfully}
       postgres-user:
         condition: service_healthy
       kafka:
@@ -541,11 +590,15 @@ services:
       <<: *java-build
       args:
         SERVICE: recommendation-service
-        DEPS_STAGE: deps-avro
+        DEPS_STAGE: deps-kafka
         RUNTIME_IMAGE: eclipse-temurin:21-jre
     restart: on-failure
     env_file: .env
     environment:
+      USER_PREFERENCE_AVRO_REGISTRY_URL: "http://schema-registry:8080/apis/ccompat/v7"
+      BOOK_AVRO_REGISTRY_URL: http://schema-registry:8080/apis/ccompat/v7
+      READING_PROGRESS_AVRO_REGISTRY_URL: http://schema-registry:8080/apis/ccompat/v7
+      ENGAGEMENT_AVRO_REGISTRY_URL: http://schema-registry:8080/apis/ccompat/v7
       <<: *otel-java-env
       SPRING_PROFILES_ACTIVE: prod
       SERVER_PORT: 8080
@@ -571,6 +624,7 @@ services:
     networks:
       - vellum-network
     depends_on:
+      registry-bootstrap: {condition: service_completed_successfully}
       postgres-recommendation:
         condition: service_healthy
       # Cache is optional; Recommendation must start when Redis is down.
@@ -584,6 +638,7 @@ services:
       start_period: 60s
 
 volumes:
+  registry_postgres_data:
   postgres_auth_data:
   postgres_catalog_data:
   postgres_engagement_data:

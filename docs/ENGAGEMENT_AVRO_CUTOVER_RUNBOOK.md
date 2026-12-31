@@ -8,8 +8,8 @@ Merged code and CI are **not evidence of a production rollout**. Reading Progres
 
 | Stream | Legacy JSON | Dedicated Avro topic | Kafka key | Aggregate checkpoint |
 | --- | --- | --- | --- | --- |
-| Ratings | `engagement.ratings.v1` | `engagement.ratings.v1.avro` | `userId` String | `RATING / ratingId` |
-| Reactions | `engagement.reactions.v1` | `engagement.reactions.v1.avro` | `userId` String | `REACTION / reactionId` |
+| Ratings | `engagement.ratings.v1` | `engagement.ratings.v1` | `userId` String | `RATING / ratingId` |
+| Reactions | `engagement.reactions.v1` | `engagement.reactions.v1` | `userId` String | `REACTION / reactionId` |
 
 Ratings contains Created, Updated, Deleted and Baseline; Reactions contains Changed and Baseline. Six **TopicRecordNameStrategy** subjects in the Registry manifest isolate these record types on two Avro topics. All subjects use BACKWARD_TRANSITIVE. Avro wire framing uses Confluent-compatible schema IDs from the approved persistent Registry. Do not mix Avro bytes into a JSON topic or duplicate a business fact with a new `eventId`.
 
@@ -26,9 +26,7 @@ Recommendation has isolated Avro listener groups `recommendation-service-ratings
 | Engagement producer / Recommendation consumer | `ENGAGEMENT_AVRO_REGISTRY_URL` | local ccompat URL |
 | Recommendation | `ENGAGEMENT_RATINGS_AVRO_CONSUMER_ENABLED` | `false` |
 | Recommendation | `ENGAGEMENT_REACTIONS_AVRO_CONSUMER_ENABLED` | `false` |
-| Recommendation | `KAFKA_LEGACY_CONSUMERS_ENABLED` | `true` |
 
-**Important:** `KAFKA_LEGACY_CONSUMERS_ENABLED` is shared with other legacy listeners; do not flip it for a single stream without confirming Book and Reading Progress have already completed their own cutover. If legacy and Avro consumers both subscribe to facts representing the same business transaction, confirm a single effect in the durable checkpoint ledger before proceeding.
 
 ## Preflight: go / no-go
 

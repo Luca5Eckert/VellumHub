@@ -1,0 +1,61 @@
+[
+  {
+    "op": "add",
+    "path": "/spec/template/spec/containers/0/env/-",
+    "value": {
+      "name": "BOOK_AVRO_REGISTRY_URL",
+      "value": "http://schema-registry:8080/apis/ccompat/v7"
+    }
+  },
+  {
+    "op": "add",
+    "path": "/spec/template/spec/containers/0/env/-",
+    "value": {
+      "name": "READING_PROGRESS_AVRO_REGISTRY_URL",
+      "value": "http://schema-registry:8080/apis/ccompat/v7"
+    }
+  },
+  {
+    "op": "add",
+    "path": "/spec/template/spec/containers/0/env/-",
+    "value": {
+      "name": "ENGAGEMENT_AVRO_REGISTRY_URL",
+      "value": "http://schema-registry:8080/apis/ccompat/v7"
+    }
+  },
+  {
+    "op": "add",
+    "path": "/spec/template/spec/initContainers",
+    "value": [
+      {
+        "name": "await-registry",
+        "image": "busybox:1.37",
+        "command": [
+          "sh",
+          "-ec",
+          "until wget -q -T 5 -O /dev/null http://schema-registry:8080/apis/ccompat/v7/subjects; do sleep 3; done"
+        ],
+        "securityContext": {
+          "runAsNonRoot": true,
+          "runAsUser": 10001,
+          "allowPrivilegeEscalation": false,
+          "capabilities": {
+            "drop": [
+              "ALL"
+            ]
+          }
+        },
+        "resources": {
+          "requests": {
+            "cpu": "5m",
+            "memory": "8Mi"
+          },
+          "limits": {
+            "cpu": "100m",
+            "memory": "32Mi"
+          }
+        }
+      }
+    ]
+  }
+]

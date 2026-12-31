@@ -5,7 +5,6 @@ on:
       - '.github/workflows/canonical-streams-avro-acceptance.yml'
       - 'tools/ci/retry_dependency_resolution.sh'
       - 'tools/ci/maven-central-fallback-settings.xml'
-      - 'lib/kafka-avro-contracts/**'
       - 'lib/kafka-contracts/**'
       - 'lib/distributed-test-support/**'
       - 'services/catalog-service/**'
@@ -21,7 +20,7 @@ on:
       - '.github/workflows/canonical-streams-avro-acceptance.yml'
       - 'tools/ci/retry_dependency_resolution.sh'
       - 'tools/ci/maven-central-fallback-settings.xml'
-      - 'lib/kafka-avro-contracts/**'
+      - 'lib/kafka-contracts/**'
       - 'services/engagement-service/**'
       - 'services/recommendation-service/**'
       - 'services/user-service/**'
@@ -42,7 +41,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Isolated pre-V5 PostgreSQL / real Kafka + Registry freeze-drain-cutover-rollback.
+          - stream: book-avro-e2e
+            service: catalog-service
+          - stream: book-avro-e2e
+            service: engagement-service
+          - stream: book-avro-e2e
+            service: recommendation-service
           - stream: reading-avro-e2e
             service: catalog-service
           - stream: reading-avro-e2e
@@ -76,12 +80,12 @@ jobs:
           name: canonical-avro-${{ matrix.stream }}-${{ matrix.service }}-${{ github.sha }}
           path: |
             services/${{ matrix.service }}/target/surefire-reports/
-            lib/kafka-avro-contracts/target/surefire-reports/
+            lib/kafka-contracts/target/surefire-reports/
           if-no-files-found: error
           retention-days: 21
 
   preferences-http-avro:
-    name: User HTTP → outbox → Avro → Recommendation
+    name: Book and Preferences through real Avro outboxes and projections
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -92,7 +96,7 @@ jobs:
         run: >-
           bash tools/ci/retry_dependency_resolution.sh mvn -B -ntp -Pdistributed-e2e
           -pl integration-tests/distributed-e2e -am
-          -Dtest=UserPreferenceAvroE2ETest -Dsurefire.failIfNoSpecifiedTests=false test
+          -Dtest=BookAvroE2ETest,UserPreferenceAvroE2ETest -Dsurefire.failIfNoSpecifiedTests=false test
       - uses: actions/upload-artifact@v4
         if: always()
         with:

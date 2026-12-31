@@ -18,7 +18,7 @@ class KafkaAclPolicyTest(unittest.TestCase):
         })
         for user, rights in self.policy.items():
             self.assertTrue(user.endswith("_service"))
-            for key in ("publish", "subscribe", "legacy_retry", "ordered_dlt", "groups"):
+            for key in ("publish", "subscribe", "ordered_dlt", "groups"):
                 self.assertIn(key, rights)
                 self.assertEqual(len(rights[key]), len(set(rights[key])))
                 for value in rights[key]:
@@ -29,7 +29,7 @@ class KafkaAclPolicyTest(unittest.TestCase):
 
     def test_recovery_is_limited_to_subscription_sources(self):
         for rights in self.policy.values():
-            self.assertTrue(set(rights["legacy_retry"]).issubset(rights["subscribe"]))
+            self.assertEqual(rights["ordered_dlt"], rights["subscribe"])
             self.assertTrue(set(rights["ordered_dlt"]).issubset(rights["subscribe"]))
 
     def test_user_and_catalog_cannot_subscribe_to_personalized_events(self):
@@ -40,15 +40,24 @@ class KafkaAclPolicyTest(unittest.TestCase):
         self.assertIn("engagement.ratings.v1", self.policy["recommendation_service"]["subscribe"])
         self.assertNotIn("engagement.ratings.v1", self.policy["recommendation_service"]["publish"])
 
+    def test_ordered_streams_have_no_legacy_grants(self):
+        retired = {"created-user-preference", "created-book", "updated-book", "deleted-book", "created-rating", "updated-rating",
+                   "created-reading-progress", "updated-reading-progress", "user-reaction-changed"}
+        for rights in self.policy.values():
+            for names in rights.values():
+                self.assertTrue(retired.isdisjoint(names))
+        for service in ("engagement_service", "recommendation_service"):
+            self.assertIn("book-events", self.policy[service]["subscribe"])
+
     def test_book_avro_acl_isolation(self):
-        self.assertIn("book-events.avro", self.policy["catalog_service"]["publish"])
-        self.assertNotIn("book-events.avro", self.policy["user_service"]["publish"])
+        self.assertIn("book-events", self.policy["catalog_service"]["publish"])
+        self.assertNotIn("book-events", self.policy["user_service"]["publish"])
         for name in ("recommendation_service", "engagement_service"):
             p = self.policy[name]
-            self.assertIn("book-events.avro", p["subscribe"])
-            self.assertIn("book-events.avro", p["ordered_dlt"])
+            self.assertIn("book-events", p["subscribe"])
+            self.assertIn("book-events", p["ordered_dlt"])
             self.assertIn(name.replace("_", "-") + "-book-avro", p["groups"])
-            self.assertNotIn("book-events.avro", p["publish"])
+            self.assertNotIn("book-events", p["publish"])
 
     def test_canonical_dlt_families_are_service_scoped(self):
         for user in ("engagement_service", "recommendation_service"):

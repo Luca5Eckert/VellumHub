@@ -37,11 +37,11 @@ public class JdbcOutboxStore implements OutboxStore {
             FROM candidate c WHERE e.event_id=c.event_id
             RETURNING e.event_id, e.claim_token, e.event_type, e.topic, e.message_key,
                       e.payload::text AS payload_text, e.attempts,
-                      e.wire_format, e.payload_schema_version
+                      e.payload_schema_version
             """, rs -> rs.next() ? Optional.of(new OutboxRecord(
                 rs.getObject("event_id", UUID.class), rs.getObject("claim_token", UUID.class),
                 rs.getString("event_type"), rs.getString("topic"), rs.getString("message_key"), rs.getString("payload_text"),
-                rs.getInt("attempts"), rs.getString("wire_format"),
+                rs.getInt("attempts"),
                 rs.getInt("payload_schema_version"))) : Optional.empty(),
             token, Math.max(1L, lease.toSeconds()));
     }
@@ -68,5 +68,3 @@ public class JdbcOutboxStore implements OutboxStore {
         return value == null ? 0 : value;
     }
 }
-
-

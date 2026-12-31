@@ -11,7 +11,6 @@
 
     <modules>
         <module>lib/kafka-contracts</module>
-        <module>lib/kafka-avro-contracts</module>
         <module>lib/jwt-security</module>
         <module>lib/distributed-test-support</module>
         <module>services/catalog-service</module>

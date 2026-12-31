@@ -28,7 +28,7 @@ mvn -B verify
 mvn -B -Pdistributed-e2e verify
 ```
 
-The default reactor has six deployable services and four shared libraries (`kafka-contracts`, `kafka-avro-contracts`, `jwt-security`, `distributed-test-support`); `integration-tests/distributed-e2e` remains opt-in. The Python static checks have negative fixtures and a GitHub Actions workflow. The Maven Enforcer plugin in the six service POMs resolves and checks transitive dependencies at `validate`; only deployable-to-deployable artifacts are banned. Shared `lib/kafka-contracts` and test support remain available.
+The default reactor has six deployable services and four shared libraries (`kafka-contracts`, `kafka-contracts`, `jwt-security`, `distributed-test-support`); `integration-tests/distributed-e2e` remains opt-in. The Python static checks have negative fixtures and a GitHub Actions workflow. The Maven Enforcer plugin in the six service POMs resolves and checks transitive dependencies at `validate`; only deployable-to-deployable artifacts are banned. Shared `lib/kafka-contracts` and test support remain available.
 
 ### AFF-STR-001 and AFF-STR-002
 

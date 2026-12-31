@@ -1,14 +1,12 @@
 package com.vellumhub.user_service.module.user_preference.infrastructure;
 
 import com.vellumhub.kafka.contracts.KafkaTopics;
-import com.vellumhub.kafka.contracts.user.CreateUserPreferenceEvent;
 import com.vellumhub.kafka.contracts.user.UserPreferenceChanged;
 import com.vellumhub.user_service.module.user_preference.application.use_case.PreferenceOutbox;
 import com.vellumhub.user_service.share.metrics.VellumHubMetrics;
 import io.opentelemetry.api.trace.propagation.W3CTraceContextPropagator;
 import io.opentelemetry.context.Context;
 import io.opentelemetry.context.propagation.TextMapGetter;
-import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,15 +37,13 @@ public class KafkaPreferenceOutbox implements PreferenceOutbox {
     };
 
     private final PreferenceOutboxRepository repository;
-    private final KafkaTemplate<String, CreateUserPreferenceEvent> kafka;
     private final VellumHubMetrics metrics;
     private final PreferenceAvroPublisher avro;
 
     KafkaPreferenceOutbox(PreferenceOutboxRepository repository,
-                          KafkaTemplate<String, CreateUserPreferenceEvent> kafka, VellumHubMetrics metrics,
+                          VellumHubMetrics metrics,
                           PreferenceAvroPublisher avro) {
         this.repository = repository;
-        this.kafka = kafka;
         this.metrics = metrics;
         this.avro = avro;
     }
@@ -69,17 +65,13 @@ public class KafkaPreferenceOutbox implements PreferenceOutbox {
         }
 
         var event = candidate.get();
-        var topic = event.isAvro() ? KafkaTopics.USER_PREFERENCE_EVENTS_AVRO : KafkaTopics.CREATED_USER_PREFERENCE;
-        var payload = event.isAvro() ? event.avroPayload() : event.legacyPayload();
+        var topic = KafkaTopics.USER_PREFERENCE_EVENTS;
+        var payload = event.avroPayload();
         // Old rows and writes without an active span keep the scheduler's context.
         var parent = event.traceparent() == null ? Context.current()
                 : TRACE.extract(Context.current(), Map.of(TRACEPARENT, event.traceparent()), HEADERS);
         try (var scope = parent.makeCurrent()) {
-            if (payload instanceof CreateUserPreferenceEvent legacy) {
-                kafka.send(topic, legacy.userId().toString(), legacy).get(12, TimeUnit.SECONDS);
-            } else {
-                avro.send((UserPreferenceChanged) payload).get(12, TimeUnit.SECONDS);
-            }
+            avro.send(payload).get(12, TimeUnit.SECONDS);
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
             return;

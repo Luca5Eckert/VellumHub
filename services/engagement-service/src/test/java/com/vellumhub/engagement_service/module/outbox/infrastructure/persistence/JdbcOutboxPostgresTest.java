@@ -97,7 +97,7 @@ class JdbcOutboxPostgresTest {
         UUID user = UUID.randomUUID(), book = UUID.randomUUID();
         var fact = new com.vellumhub.kafka.contracts.engagement.ReactionChangedEvent(
                 UUID.randomUUID(), Instant.now(), reactionId, user, book,
-                null, "POSITIVE", "POSITIVE", 0L);
+                null, "POSITIVE", 0L);
         var duplicate = new OutboxMessage(fact.eventId(), "REACTION",
                 Long.toString(reactionId), 0, "ReactionChangedEvent",
                 KafkaTopics.ENGAGEMENT_REACTIONS, user.toString(), fact);

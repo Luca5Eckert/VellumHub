@@ -43,7 +43,6 @@ def main():
     for user, rights in policy.items():
         topics.update(rights["publish"])
         topics.update(rights["subscribe"])
-        topics.update(t + "-dlt" for t in rights["legacy_retry"])
         topics.update(t + "." + user.replace("_", "-") + "-dlt"
                       for t in rights["ordered_dlt"])
     if os.environ.get("KAFKA_PROVISION_TOPICS", "false").lower() == "true":
@@ -58,19 +57,12 @@ def main():
             grant(user, "topic", topic, ["Write", "Describe"])
         for topic in rights["subscribe"]:
             grant(user, "topic", topic, ["Read", "Describe"])
-        for topic in rights["legacy_retry"]:
-            # Spring's generated -retry-N topics, including retry DLT, stay in
-            # the family namespace. Only that specific family can be created.
-            grant(user, "topic", topic + "-retry", ["Read", "Write", "Describe", "Create"], "prefixed")
-            grant(user, "topic", topic + "-dlt", ["Read", "Write", "Describe", "Create"])
         for topic in rights["ordered_dlt"]:
             grant(user, "topic", topic + "." + user.replace("_", "-") + "-dlt",
                   ["Read", "Write", "Describe", "Create"])
         for group in rights["groups"]:
             grant(user, "group", group, ["Read"])
-            # Spring RetryTopic generates groups based on the listener group.
-            grant(user, "group", group + "-retry", ["Read"], "prefixed")
-        if rights["publish"] or rights["legacy_retry"] or rights["ordered_dlt"]:
+        if rights["publish"] or rights["ordered_dlt"]:
             # Kafka idempotent producers require a cluster capability, but
             # this does NOT grant permission to write to other topics.
             execute("kafka-acls", "--add", "--allow-principal", "User:" + user,

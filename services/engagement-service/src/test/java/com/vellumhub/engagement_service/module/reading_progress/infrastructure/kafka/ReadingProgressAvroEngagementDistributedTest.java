@@ -37,8 +37,7 @@ import static org.awaitility.Awaitility.await;
 @Tag("reading-avro-e2e")
 @DirtiesContext(classMode=DirtiesContext.ClassMode.AFTER_CLASS)
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.MOCK,
-        properties={"app.reading-progress.avro.consumer-enabled=true",
-                "app.kafka.recovery.max-retries=0","app.outbox.enabled=false",
+        properties={"app.kafka.recovery.max-retries=0","app.outbox.enabled=false",
                 "spring.kafka.listener.concurrency=1"})
 class ReadingProgressAvroEngagementDistributedTest extends KafkaIntegrationTestSupport {
     @Container static final PostgreSQLContainer<?> POSTGRES=new PostgreSQLContainer<>("postgres:15-alpine");
@@ -72,7 +71,7 @@ class ReadingProgressAvroEngagementDistributedTest extends KafkaIntegrationTestS
                 .getResourceAsStream("/ReadingProgressChangedEvent.avsc")) {
             assertThat(in).isNotNull();
             String schema=new String(in.readAllBytes(),StandardCharsets.UTF_8);
-            String name=KafkaTopics.READING_PROGRESS_AVRO+"-com.vellumhub.kafka.avro.readingprogress.ReadingProgressChangedEvent";
+            String name=KafkaTopics.READING_PROGRESS+"-com.vellumhub.kafka.avro.readingprogress.ReadingProgressChangedEvent";
             String path=URLEncoder.encode(name,StandardCharsets.UTF_8);
             var client=HttpClient.newHttpClient();
             assertThat(client.send(HttpRequest.newBuilder(URI.create(registryUrl()+"/config/"+path))
@@ -93,7 +92,7 @@ class ReadingProgressAvroEngagementDistributedTest extends KafkaIntegrationTestS
     @Test void persistsReadingSessionOnceAndBlocksGapAtOriginalAvroOffset() throws Exception {
         UUID aggregate=UUID.randomUUID(),book=UUID.randomUUID(),user=UUID.randomUUID();
         jdbc.update("INSERT INTO book_snapshot(book_id) VALUES(?)",book);
-        String topic=KafkaTopics.READING_PROGRESS_AVRO;
+        String topic=KafkaTopics.READING_PROGRESS;
         String dltTopic=topic+".engagement-service-dlt";
         try (var producer=producer();
              var dlt=KafkaProbe.subscribe(KAFKA.getBootstrapServers(),dltTopic,"reading-engagement-dlt")) {

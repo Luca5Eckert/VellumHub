@@ -152,7 +152,7 @@ public class EngagementEventProcessor {
                             e.userId(), e.bookId(), e.oldStars(), e.newStars(), false));
             case RatingDeletedEvent e -> deletion.execute(e.userId(), e.bookId(), e.oldStars());
             case ReactionChangedEvent e -> reaction.execute(ReactionChangedCommand.of(
-                    e.userId(), e.bookId(), e.oldTypeReaction(), e.resultingTypeReaction()));
+                    e.userId(), e.bookId(), e.oldTypeReaction(), e.newTypeReaction()));
             default -> { }
         }
     }

@@ -1,14 +1,14 @@
 package com.vellumhub.e2e;
 
-import com.vellumhub.catalog_service.module.book.infrastructure.producer.KafkaBookEventProducer;
-import com.vellumhub.catalog_service.share.metrics.VellumHubMetrics;
+import com.vellumhub.catalog_service.module.outbox.application.model.OutboxRecord;
+import com.vellumhub.catalog_service.module.outbox.infrastructure.kafka.KafkaOutboxTransport;
+import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.vellumhub.e2e.support.RecommendationE2ETestSupport;
 import com.vellumhub.kafka.contracts.KafkaTopics;
-import com.vellumhub.kafka.contracts.book.CreateBookEvent;
+import com.vellumhub.kafka.contracts.book.BookChangedEvent;
 import com.vellumhub.recommendation_service.RecommendationServiceApplication;
 import com.vellumhub.recommendation_service.module.book_feature.domain.port.EmbeddingBookProvider;
 import com.vellumhub.testing.distributed.fixture.BookEventFixtures;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -43,7 +43,7 @@ class CatalogToRecommendationE2ETest extends RecommendationE2ETestSupport {
     @MockitoBean
     private EmbeddingBookProvider embeddingBookProvider;
 
-    private KafkaBookEventProducer<String, Object> catalogProducer;
+    private KafkaOutboxTransport catalogProducer;
 
     @BeforeEach
     void setUp() {
@@ -56,18 +56,20 @@ class CatalogToRecommendationE2ETest extends RecommendationE2ETestSupport {
         when(embeddingBookProvider.of(anyString(), anyString(), anyString(), anyList()))
                 .thenReturn(embedding);
 
-        catalogProducer = new KafkaBookEventProducer<>(
-                kafkaTemplate,
-                new VellumHubMetrics(new SimpleMeterRegistry())
-        );
+        catalogProducer = new KafkaOutboxTransport(
+                    new com.vellumhub.catalog_service.module.outbox.infrastructure.kafka.BookAvroPublisher(kafkaTemplate.getProducerFactory(), com.vellumhub.testing.distributed.avro.CanonicalWire.url()),
+                    new com.vellumhub.catalog_service.module.outbox.infrastructure.kafka.ReadingProgressAvroPublisher(kafkaTemplate.getProducerFactory(), com.vellumhub.testing.distributed.avro.CanonicalWire.url()));
     }
 
     @Test
-    void persistsCreatedBookProjectionFromRealCatalogProducerThroughKafkaIntoPgvectorPostgres() {
+    void persistsCreatedBookProjectionFromRealCatalogProducerThroughKafkaIntoPgvectorPostgres() throws Exception {
         UUID bookId = UUID.randomUUID();
-        CreateBookEvent event = BookEventFixtures.createdBook(bookId);
+        BookChangedEvent event = BookEventFixtures.createdBook(bookId);
 
-        catalogProducer.send(KafkaTopics.CREATED_BOOK, bookId.toString(), event);
+        catalogProducer.send(new OutboxRecord(event.eventId(), UUID.randomUUID(), "BookChangedEvent",
+                    KafkaTopics.BOOK_EVENTS, bookId.toString(),
+                    JsonMapper.builder().findAndAddModules().build().writeValueAsString(event), 0))
+                    .get(10, java.util.concurrent.TimeUnit.SECONDS);
 
         await()
                 .atMost(ASYNC_TIMEOUT)
@@ -89,12 +91,12 @@ class CatalogToRecommendationE2ETest extends RecommendationE2ETestSupport {
                             "select title from recommendations where book_id = ?",
                             String.class,
                             bookId
-                    )).isEqualTo(event.title());
+                    )).isEqualTo(event.state().title());
                     assertThat(jdbcTemplate.queryForObject(
                             "select author from recommendations where book_id = ?",
                             String.class,
                             bookId
-                    )).isEqualTo(event.author());
+                    )).isEqualTo(event.state().author());
                     assertThat(jdbcTemplate.queryForList(
                             "select genres from recommendation_genres where recommendation_book_id = ? order by genres",
                             String.class,

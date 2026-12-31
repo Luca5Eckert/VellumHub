@@ -3,7 +3,6 @@ package com.vellumhub.catalog_service.share.exception;
 import com.vellumhub.catalog_service.module.book.domain.exception.BookDomainException;
 import com.vellumhub.catalog_service.module.book.domain.exception.BookNotExistException;
 import com.vellumhub.catalog_service.module.book.domain.exception.BookNotFoundException;
-import com.vellumhub.catalog_service.module.book.domain.exception.BookWritesFrozenException;
 import com.vellumhub.catalog_service.module.book.domain.exception.ExternalBookProviderException;
 import com.vellumhub.catalog_service.module.book.infrastructure.cache.CacheLoadOverloadedException;
 import com.vellumhub.catalog_service.module.book_list.domain.exception.BookListDomainException;
@@ -114,12 +113,6 @@ public class GlobalExceptionHandler {
         return respondRetryLater(1, ex.getMessage(), "Catalog read capacity temporarily exhausted", request);
     }
 
-    @ExceptionHandler(BookWritesFrozenException.class)
-    public ResponseEntity<ApiResponseError> handleBookWritesFrozen(
-            BookWritesFrozenException ex, HttpServletRequest request) {
-        // Controller advice runs before @ResponseStatus; the generic handler would return 500.
-        return respondRetryLater(5, ex.getMessage(), "Retry the Book mutation later", request);
-    }
 
     @ExceptionHandler(BookDomainException.class)
     public ResponseEntity<ApiResponseError> handleBookDomainException(
