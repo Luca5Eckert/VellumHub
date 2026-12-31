@@ -183,7 +183,7 @@ def negative_checks(args, manifest):
         incompatible = schema_from_file(item["negative"], item["record"])
         status, _ = api(args, "POST", "/subjects/" + path + "/versions",
                         {"schemaType": "AVRO", "schema": json.dumps(incompatible, separators=(",", ":"))})
-        assert_status(status, 409, "Reject incompatible historical evolution", None)
+        assert_status(status, 409, "Reject incompatible historical evolution for " + subject, None)
         status, after = api(args, "GET", "/subjects/" + path + "/versions")
         assert_status(status, 200, "Confirm no version added", None)
         if before != after:

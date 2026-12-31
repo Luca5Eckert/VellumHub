@@ -149,7 +149,7 @@ class FlywayPostgresIntegrationTest {
                 .containsOnly(origin.getSpanId());
         assertThat(Span.current().getSpanContext().isValid()).isFalse();
         var sent = org.mockito.ArgumentCaptor.forClass(UserPreferenceChanged.class);
-        verify(kafkaTemplate, org.mockito.Mockito.times(3)).send(sent.capture());
+        org.mockito.Mockito.verify(kafkaTemplate, org.mockito.Mockito.times(3)).send(sent.capture());
         var facts = sent.getAllValues();
         assertThat(facts.get(0)).isEqualTo(facts.get(1));
         assertThat(facts).extracting(UserPreferenceChanged::revision).containsExactly(0L, 0L, 1L);

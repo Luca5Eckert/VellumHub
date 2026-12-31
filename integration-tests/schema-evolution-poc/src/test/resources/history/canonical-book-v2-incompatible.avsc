@@ -116,15 +116,13 @@
       "type": [
         "null",
         "string"
-      ]
+      ],
+      "default": null
     },
     {
       "name": "language",
-      "type": [
-        "null",
-        "string"
-      ],
-      "default": null
+      "type": "string",
+      "doc": "Deliberately required without a default. A v1 writer cannot supply it."
     }
   ]
 }

@@ -292,8 +292,8 @@ class ConsumerIdempotencyDistributedTest extends DistributedIntegrationTestSuppo
 
     private double duplicateCount() {
         var counter=registry.find(VellumHubMetrics.KAFKA_EVENTS_DUPLICATE)
-                .tags("topic","engagement-events","event_type","RatingCreatedEvent",
-                        "consumer_group",KafkaConsumerGroups.RECOMMENDATION_BOOK_AVRO).counter();
+                .tags("topic",KafkaTopics.ENGAGEMENT_RATINGS,"event_type","RatingCreatedEvent",
+                        "consumer_group",KafkaConsumerGroups.RECOMMENDATION_RATINGS_AVRO).counter();
         return counter==null?0:counter.count();
     }
 
