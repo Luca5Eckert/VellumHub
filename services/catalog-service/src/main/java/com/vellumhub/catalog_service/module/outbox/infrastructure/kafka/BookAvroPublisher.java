@@ -24,11 +24,8 @@ public class BookAvroPublisher implements AutoCloseable {
     @Autowired
     public BookAvroPublisher(ProducerFactory<String, Object> currentProducer,
             @Value("${app.book.avro.registry-url:}") String registryUrl,
-            @Value("${app.book.events.wire-format:json}") String wireFormat,
             @Value("${app.book.avro.schema-id:}") String approvedSchemaId) {
-        if (!"json".equalsIgnoreCase(wireFormat) && !"avro".equalsIgnoreCase(wireFormat))
-            throw new IllegalArgumentException("Invalid Book event wire format");
-        if ("avro".equalsIgnoreCase(wireFormat) && (registryUrl == null || registryUrl.isBlank()))
+        if (registryUrl == null || registryUrl.isBlank())
             throw new IllegalArgumentException("Book Avro requires an explicit Schema Registry URL");
         if (registryUrl != null && !registryUrl.isBlank()) {
             java.net.URI uri;
@@ -69,20 +66,15 @@ public class BookAvroPublisher implements AutoCloseable {
     }
     /** Explicit-URL constructor for tests and opt-in integrations. */
     public BookAvroPublisher(ProducerFactory<String, Object> currentProducer, String registryUrl) {
-        this(currentProducer, registryUrl, "avro", "");
+        this(currentProducer, registryUrl, "");
     }
 
     /** Opt-in fixed schema ID from a verified Registry release. */
     public BookAvroPublisher(ProducerFactory<String, Object> currentProducer,
             String registryUrl, int schemaId) {
-        this(currentProducer, registryUrl, "avro", String.valueOf(schemaId));
+        this(currentProducer, registryUrl, String.valueOf(schemaId));
     }
 
-    /** Direct configuration entrypoint for focused tests. */
-    BookAvroPublisher(ProducerFactory<String, Object> currentProducer,
-            String registryUrl, String wireFormat) {
-        this(currentProducer, registryUrl, wireFormat, "");
-    }
 
     public CompletableFuture<SendResult<String, Object>> send(
             String topic, String key, BookChangedEvent event) {

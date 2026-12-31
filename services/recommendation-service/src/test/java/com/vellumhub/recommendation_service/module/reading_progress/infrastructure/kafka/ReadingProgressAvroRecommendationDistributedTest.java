@@ -48,7 +48,6 @@ import static org.mockito.Mockito.*;
 @Tag("reading-avro-e2e")
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.MOCK,
         properties={
-                "app.reading-progress.avro.consumer-enabled=true",
                 "app.kafka.recovery.max-retries=0","spring.kafka.listener.concurrency=1"})
 class ReadingProgressAvroRecommendationDistributedTest extends DistributedIntegrationTestSupport {
     @Container static final GenericContainer<?> REGISTRY=
@@ -71,7 +70,7 @@ class ReadingProgressAvroRecommendationDistributedTest extends DistributedIntegr
                 .getResourceAsStream("/ReadingProgressChangedEvent.avsc")) {
             assertThat(in).isNotNull();
             String raw=new String(in.readAllBytes(),StandardCharsets.UTF_8);
-            String subject=KafkaTopics.READING_PROGRESS_AVRO+
+            String subject=KafkaTopics.READING_PROGRESS+
                     "-com.vellumhub.kafka.avro.readingprogress.ReadingProgressChangedEvent";
             String id=URLEncoder.encode(subject,StandardCharsets.UTF_8);
             var http=HttpClient.newHttpClient();
@@ -99,7 +98,7 @@ class ReadingProgressAvroRecommendationDistributedTest extends DistributedIntegr
         when(embeddings.of(anyString(),anyString(),anyString(),anyList())).thenReturn(vector);
         UUID progress=UUID.randomUUID(),user=UUID.randomUUID(),book=UUID.randomUUID();
         features.save(BookFeature.create(book,vector,1.0));
-        String topic=KafkaTopics.READING_PROGRESS_AVRO;
+        String topic=KafkaTopics.READING_PROGRESS;
         String dltTopic=topic+".recommendation-service-dlt";
         try (var producer=producer();
              var dlt=KafkaProbe.subscribe(KAFKA.getBootstrapServers(),dltTopic,"reading-recommendation-dlt")) {
@@ -168,7 +167,7 @@ class ReadingProgressAvroRecommendationDistributedTest extends DistributedIntegr
         added.putNull("default");
         ((ArrayNode)evolved.get("fields")).add(added);
         Schema v2=new Schema.Parser().parse(evolved.toString());
-        String subject=KafkaTopics.READING_PROGRESS_AVRO+"-"+v2.getFullName();
+        String subject=KafkaTopics.READING_PROGRESS+"-"+v2.getFullName();
         String id=URLEncoder.encode(subject,StandardCharsets.UTF_8);
         var http=HttpClient.newHttpClient();
         String body=JSON.writeValueAsString(Map.of("schemaType","AVRO",
@@ -182,7 +181,7 @@ class ReadingProgressAvroRecommendationDistributedTest extends DistributedIntegr
         for(Schema.Field field:v1.getSchema().getFields())
             wire.put(field.name(),v1.get(field.pos()));
         wire.put("contractNote","compatible-v2");
-        producer.send(new ProducerRecord<>(KafkaTopics.READING_PROGRESS_AVRO,
+        producer.send(new ProducerRecord<>(KafkaTopics.READING_PROGRESS,
                 fact.bookProgressId().toString(),wire)).get(15,TimeUnit.SECONDS);
     }
 
@@ -202,7 +201,7 @@ class ReadingProgressAvroRecommendationDistributedTest extends DistributedIntegr
 
     private static void send(KafkaProducer<String,Object> producer,ReadingProgressChangedEvent fact)
             throws Exception {
-        producer.send(new ProducerRecord<>(KafkaTopics.READING_PROGRESS_AVRO,
+        producer.send(new ProducerRecord<>(KafkaTopics.READING_PROGRESS,
                 fact.bookProgressId().toString(),ReadingProgressAvroMapper.toAvro(fact)))
                 .get(15,TimeUnit.SECONDS);
     }

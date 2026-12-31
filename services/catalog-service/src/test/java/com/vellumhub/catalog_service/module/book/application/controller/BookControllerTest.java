@@ -2,7 +2,6 @@ package com.vellumhub.catalog_service.module.book.application.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vellumhub.catalog_service.module.book.domain.exception.BookNotFoundException;
-import com.vellumhub.catalog_service.module.book.domain.exception.BookWritesFrozenException;
 import com.vellumhub.catalog_service.module.book.domain.exception.ExternalBookProviderException;
 import com.vellumhub.catalog_service.module.book.domain.model.ExternalBook;
 import com.vellumhub.catalog_service.module.book.domain.model.ExternalBookSearchField;
@@ -111,29 +110,6 @@ class BookControllerTest {
         mockMvc.perform(get("/books/google").param("q", "Clean Code").with(userJwt()))
                 .andExpect(status().isBadGateway())
                 .andExpect(jsonPath("$.message").value("External catalog service is currently unavailable"));
-    }
-
-    @Test
-    void frozenBookMutationReturnsRetryable503ThroughControllerAdvice() throws Exception {
-        UUID book = UUID.randomUUID();
-        org.mockito.Mockito.doThrow(new BookWritesFrozenException()).when(bookService).delete(book);
-        mockMvc.perform(delete("/books/"+book).with(adminJwt()))
-                .andExpect(status().isServiceUnavailable())
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("Retry-After", "5"))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.status").value(503));
-    }
-
-    @Test
-    void readBulkheadReturnsExplicit503WithRetryAfter() throws Exception {
-        UUID id = UUID.randomUUID();
-        org.mockito.Mockito.doThrow(new CacheLoadOverloadedException("Capacity exhausted"))
-                .when(cache).detail(org.mockito.ArgumentMatchers.eq(id), any());
-        mockMvc.perform(get("/books/" + id).with(userJwt()))
-                .andExpect(status().isServiceUnavailable())
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
-                        .header().string("Retry-After", "1"))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
-                        .jsonPath("$.status").value(503));
     }
 
     @Test

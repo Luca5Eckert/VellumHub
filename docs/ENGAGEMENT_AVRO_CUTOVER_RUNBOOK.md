@@ -8,8 +8,8 @@ Merged code and CI are **not evidence of a production rollout**. Reading Progres
 
 | Stream | Legacy JSON | Dedicated Avro topic | Kafka key | Aggregate checkpoint |
 | --- | --- | --- | --- | --- |
-| Ratings | `engagement.ratings.v1` | `engagement.ratings.v1.avro` | `userId` String | `RATING / ratingId` |
-| Reactions | `engagement.reactions.v1` | `engagement.reactions.v1.avro` | `userId` String | `REACTION / reactionId` |
+| Ratings | `engagement.ratings.v1` | `engagement.ratings.v1` | `userId` String | `RATING / ratingId` |
+| Reactions | `engagement.reactions.v1` | `engagement.reactions.v1` | `userId` String | `REACTION / reactionId` |
 
 Ratings contains Created, Updated, Deleted and Baseline; Reactions contains Changed and Baseline. Six **TopicRecordNameStrategy** subjects in the Registry manifest isolate these record types on two Avro topics. All subjects use BACKWARD_TRANSITIVE. Avro wire framing uses Confluent-compatible schema IDs from the approved persistent Registry. Do not mix Avro bytes into a JSON topic or duplicate a business fact with a new `eventId`.
 

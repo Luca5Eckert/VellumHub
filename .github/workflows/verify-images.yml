@@ -216,28 +216,28 @@ jobs:
           - service: user-service
             image: vellumhub-user
             dockerfile: infra/docker/java/Dockerfile
-            dep_stage: deps-avro
+            dep_stage: deps-kafka
             runtime_image: eclipse-temurin:21-jre-alpine
             app_port: '8080'
             health_port: '8080'
           - service: catalog-service
             image: vellumhub-catalog
             dockerfile: infra/docker/java/Dockerfile
-            dep_stage: deps-avro
+            dep_stage: deps-kafka
             runtime_image: eclipse-temurin:21-jre-alpine
             app_port: '8080'
             health_port: '8080'
           - service: engagement-service
             image: vellumhub-engagement
             dockerfile: infra/docker/java/Dockerfile
-            dep_stage: deps-avro
+            dep_stage: deps-kafka
             runtime_image: eclipse-temurin:21-jre-alpine
             app_port: '8080'
             health_port: '8080'
           - service: recommendation-service
             image: vellumhub-recommendation
             dockerfile: infra/docker/java/Dockerfile
-            dep_stage: deps-avro
+            dep_stage: deps-kafka
             runtime_image: eclipse-temurin:21-jre
             app_port: '8080'
             health_port: '8080'

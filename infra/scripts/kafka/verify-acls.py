@@ -8,10 +8,11 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import uuid
 
 BOOTSTRAP = os.environ.get("KAFKA_BOOTSTRAP_SERVERS", "kafka:29092")
 SECRETS = Path("/run/secrets/kafka")
-MARKER = "sec14-acl-smoke-no-jwt"
+MARKER = "sec14-" + uuid.uuid4().hex
 
 
 def run(command, payload=None):
@@ -53,7 +54,7 @@ def publish(name, topic, permitted):
                                  + name + " topic=" + topic)
 
 
-def consume(name, topic, group, permitted):
+def consume(name, topic, group, permitted, *, denial=None):
     cmd = ["kafka-console-consumer", "--bootstrap-server", BOOTSTRAP,
            "--consumer.config", client(name), "--topic", topic,
            "--group", group, "--from-beginning", "--max-messages", "1",
@@ -67,6 +68,8 @@ def consume(name, topic, group, permitted):
         # A timeout alone is NOT evidence of denial. Require broker authorization
         # rejection, never consider an empty topic a negative ACL proof.
         error = (result.stderr + result.stdout).lower()
+        if MARKER in result.stdout or (denial and denial not in error):
+            raise AssertionError("Unexpected access or wrong ACL denial")
         if not any(term in error for term in
                    ("authorizationexception", "authorization failed",
                     "not authorized", "topic authorization", "group authorization")):
@@ -75,21 +78,25 @@ def consume(name, topic, group, permitted):
 
 def main():
     publish("catalog_service", "book-events", True)
-    publish("user_service", "created-user-preference", True)
-    publish("catalog_service", "book-events.avro", True)
-    consume("recommendation_service", "book-events.avro", "recommendation-service-book-avro", True)
-    consume("engagement_service", "book-events.avro", "engagement-service-book-avro", True)
-    publish("user_service", "book-events.avro", False)
-    publish("recommendation_service", "book-events.avro", False)
-    consume("recommendation_service", "book-events.avro", "engagement-service-book-avro", False)
-    consume("recommendation_service", "created-user-preference", "recommendation-service", True)
+    publish("catalog_service", "reading-progress-events", True)
     publish("engagement_service", "engagement.ratings.v1", True)
-    consume("recommendation_service", "engagement.ratings.v1", "recommendation-service", True)
-    consume("engagement_service", "book-events", "engagement-service", True)
+    publish("engagement_service", "engagement.reactions.v1", True)
+    for service in ("engagement", "recommendation"):
+        consume(service + "_service", "reading-progress-events",
+                service + "-service-reading-progress-avro", True)
+    for stream in ("ratings", "reactions"):
+        consume("recommendation_service", "engagement." + stream + ".v1",
+                "recommendation-service-" + stream + "-avro", True)
+    consume("recommendation_service", "book-events", "recommendation-service-book-avro", True)
+    consume("engagement_service", "book-events", "engagement-service-book-avro", True)
+    # Authenticated but absent from the policy. A bad password must fail the smoke.
+    publish("acl_probe", "book-events", False)
+    consume("acl_probe", "book-events", "engagement-service-book-avro", False)
     publish("user_service", "book-events", False)
+    publish("recommendation_service", "book-events", False)
+    consume("recommendation_service", "book-events", "engagement-service-book-avro", False,
+            denial="groupauthorizationexception")
     publish("catalog_service", "engagement.ratings.v1", False)
-    consume("user_service", "book-events", "engagement-service", False)
-    consume("recommendation_service", "book-events", "engagement-service", False)
     publish("recommendation_service", "reading-progress-events", False)
 
     # DLT publication and reading must remain permitted to the correct service.
@@ -98,14 +105,19 @@ def main():
     consume("engagement_service", dlt, "engagement-service-dlt-group", True)
     publish("catalog_service", dlt, False)
 
-    # Retry namespaces are private to the specific consumer service.
-    retry = "created-user-preference-retry-3000"
-    publish("recommendation_service", retry, True)
-    consume("recommendation_service", retry, "recommendation_service_group-retry-0", True)
-    publish("user_service", retry, False)
-    consume("recommendation_service", retry, "recommendation-service-book-avro-retry-0", False)
+    source = "user-preference-events"
+    publish("user_service", source, True)
+    consume("recommendation_service", source, "recommendation-service-preferences-avro", True)
+    consume("engagement_service", source, "engagement-service-book-avro", False,
+            denial="topicauthorizationexception")
+    quarantine = source + ".recommendation-service-dlt"
+    publish("recommendation_service", quarantine, True)
+    consume("recommendation_service", quarantine, "recommendation-service-dlt-group", True)
+    publish("engagement_service", quarantine, False)
+    publish("user_service", quarantine, False)
+
     print("SEC-14: authorized publish/subscribe, denied cross-service access, "
-          "and DLT/retry ACLs verified without JWTs")
+          "and DLT ACLs verified without JWTs")
 
 
 if __name__ == "__main__":

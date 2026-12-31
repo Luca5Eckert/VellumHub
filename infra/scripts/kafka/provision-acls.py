@@ -38,16 +38,11 @@ def main():
                        "engagement_service", "recommendation_service"}:
         raise ValueError("SEC-14 principal inventory changed; review ACLs first")
 
-    retries = {user: rights["legacy_retry"] for user, rights in policy.items() if rights["legacy_retry"]}
-    if retries != {"recommendation_service": ["created-user-preference"]}:
-        raise ValueError("Unexpected independent retry topology")
-
     # Precreate known domain streams and service DLTs before startup.
     topics = set()
     for user, rights in policy.items():
         topics.update(rights["publish"])
         topics.update(rights["subscribe"])
-        topics.update(t + "-dlt" for t in rights["legacy_retry"])
         topics.update(t + "." + user.replace("_", "-") + "-dlt"
                       for t in rights["ordered_dlt"])
     if os.environ.get("KAFKA_PROVISION_TOPICS", "false").lower() == "true":
@@ -62,20 +57,12 @@ def main():
             grant(user, "topic", topic, ["Write", "Describe"])
         for topic in rights["subscribe"]:
             grant(user, "topic", topic, ["Read", "Describe"])
-        for topic in rights["legacy_retry"]:
-            # Spring's generated -retry-N topics, including retry DLT, stay in
-            # the family namespace. Only that specific family can be created.
-            grant(user, "topic", topic + "-retry", ["Read", "Write", "Describe", "Create"], "prefixed")
-            grant(user, "topic", topic + "-dlt", ["Read", "Write", "Describe", "Create"])
         for topic in rights["ordered_dlt"]:
             grant(user, "topic", topic + "." + user.replace("_", "-") + "-dlt",
                   ["Read", "Write", "Describe", "Create"])
         for group in rights["groups"]:
             grant(user, "group", group, ["Read"])
-        # Only preference compatibility still uses Spring RetryTopic.
-        if rights["legacy_retry"]:
-            grant(user, "group", "recommendation_service_group-retry", ["Read"], "prefixed")
-        if rights["publish"] or rights["legacy_retry"] or rights["ordered_dlt"]:
+        if rights["publish"] or rights["ordered_dlt"]:
             # Kafka idempotent producers require a cluster capability, but
             # this does NOT grant permission to write to other topics.
             execute("kafka-acls", "--add", "--allow-principal", "User:" + user,

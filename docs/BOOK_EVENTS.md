@@ -68,8 +68,8 @@ See `docs/DISTRIBUTED_TESTING.md` for distributed test infrastructure.
 
 ## Avro wire format
 
-Book JSON remains the default. The opt-in Avro path uses `book-events.avro`, the shared
-`lib/kafka-avro-contracts` generated contract and an isolated producer/decoder. Catalog
+Book JSON remains the default. The opt-in Avro path uses `book-events`, the shared
+`lib/kafka-contracts` generated contract and an isolated producer/decoder. Catalog
 Outbox payloads remain JSONB; `wire_format` and `payload_schema_version` are persisted
 per row. Historical JSON rows keep their destination after a producer flag change.
 Recommendation and Engagement reuse their existing projection/checkpoint transaction.

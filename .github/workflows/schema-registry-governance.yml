@@ -4,12 +4,12 @@ on:
     paths:
       - 'infra/compose/schema-registry.yaml'
       - 'infra/compose/schema-registry-app-network.yaml'
-      - 'infra/compose/avro-fresh.yaml'
-      - 'deploy/kubernetes/overlays/local-avro-fresh/**'
+      - 'compose.yaml'
+      - 'deploy/kubernetes/overlays/local/**'
       - '.env.example'
       - 'deploy/kubernetes/schema-registry/**'
       - 'infra/schema-registry/**'
-      - 'lib/kafka-avro-contracts/**'
+      - 'lib/kafka-contracts/**'
       - 'tools/schema_registry/**'
       - 'integration-tests/schema-evolution-poc/**'
       - '.github/workflows/schema-registry-governance.yml'
@@ -21,12 +21,12 @@ on:
     paths:
       - 'infra/compose/schema-registry.yaml'
       - 'infra/compose/schema-registry-app-network.yaml'
-      - 'infra/compose/avro-fresh.yaml'
-      - 'deploy/kubernetes/overlays/local-avro-fresh/**'
+      - 'compose.yaml'
+      - 'deploy/kubernetes/overlays/local/**'
       - '.env.example'
       - 'deploy/kubernetes/schema-registry/**'
       - 'infra/schema-registry/**'
-      - 'lib/kafka-avro-contracts/**'
+      - 'lib/kafka-contracts/**'
       - 'tools/schema_registry/**'
       - 'integration-tests/schema-evolution-poc/**'
       - '.github/workflows/schema-registry-governance.yml'
@@ -68,10 +68,9 @@ jobs:
           REGISTRY_DB_PASSWORD: ci-fixture-not-a-production-secret
         run: |
           cp .env.example .env
-          docker compose --project-directory . -f infra/compose/schema-registry.yaml -f infra/compose/schema-registry-app-network.yaml config --quiet
-          python3 tools/schema_registry/bootstrap_fresh.py --check
-          kubectl kustomize deploy/kubernetes/overlays/local-avro-fresh > /tmp/vellumhub-fresh-avro.yaml
-          python3 tools/schema_registry/validate_fresh_render.py /tmp/vellumhub-fresh-avro.yaml
+          docker compose config --quiet
+          python3 tools/schema_registry/kind_bundle.py --check
+          kubectl kustomize deploy/kubernetes/overlays/local >/tmp/vellumhub-local.yaml
       - name: Distributed Kafka + SQL-backed Registry integration tests
         run: bash tools/ci/retry_dependency_resolution.sh mvn -B -ntp -Pschema-poc -pl integration-tests/schema-evolution-poc -am clean test
       - name: Generate disposable SQL credential

@@ -36,7 +36,9 @@ class KafkaBookEventProducerDistributedTest extends KafkaIntegrationTestSupport 
     void setUp() {
         producerFactory = new DefaultKafkaProducerFactory<>(producerProperties());
         KafkaTemplate<String, Object> kafkaTemplate = new KafkaTemplate<>(producerFactory);
-        producer = new KafkaOutboxTransport(kafkaTemplate);
+        producer = new KafkaOutboxTransport(
+                    new com.vellumhub.catalog_service.module.outbox.infrastructure.kafka.BookAvroPublisher(kafkaTemplate.getProducerFactory(), com.vellumhub.testing.distributed.avro.CanonicalWire.url()),
+                    new com.vellumhub.catalog_service.module.outbox.infrastructure.kafka.ReadingProgressAvroPublisher(kafkaTemplate.getProducerFactory(), com.vellumhub.testing.distributed.avro.CanonicalWire.url()));
     }
 
     @AfterEach
@@ -68,11 +70,10 @@ class KafkaBookEventProducerDistributedTest extends KafkaIntegrationTestSupport 
 
             assertThat(record.topic()).isEqualTo(KafkaTopics.BOOK_EVENTS);
             assertThat(record.key()).isEqualTo(bookId.toString());
-            assertThat(new String(record.value(), StandardCharsets.UTF_8))
+            assertThat(com.vellumhub.testing.distributed.avro.CanonicalWire.decoded(record.topic(), record.value()))
                     .contains(bookId.toString())
                     .contains(event.state().title());
-            assertThat(KafkaProbe.utf8HeaderValues(record, "__TypeId__"))
-                    .contains("book_changed_event");
+            assertThat(record.value()[0]).isZero();
         }
     }
 

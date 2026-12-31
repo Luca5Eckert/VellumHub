@@ -106,7 +106,7 @@ The system uses the following Kafka topics for event-driven communication. ACLs 
 
 | Topic | Producer | Consumer | Purpose |
 |-------|----------|----------|---------|
-| `book-events` / `book-events.avro` | Catalog Service (outbox) | Engagement, Recommendation | Canonical Book state (JSON default, Avro opt-in) |
+| `book-events` / `book-events` | Catalog Service (outbox) | Engagement, Recommendation | Canonical Book state (JSON default, Avro opt-in) |
 | `reading-progress-events` / `.avro` | Catalog Service (outbox) | Engagement, Recommendation | Canonical reading progress |
 | `engagement.ratings.v1` / `.avro` | Engagement Service (outbox) | Recommendation Service | Canonical rating facts |
 | `engagement.reactions.v1` / `.avro` | Engagement Service (outbox) | Recommendation Service | Canonical reaction facts |

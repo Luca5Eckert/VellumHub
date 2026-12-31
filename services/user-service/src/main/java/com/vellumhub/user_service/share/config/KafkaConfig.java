@@ -1,7 +1,6 @@
 package com.vellumhub.user_service.share.config;
 
 import org.springframework.boot.kafka.autoconfigure.KafkaProperties;
-import com.vellumhub.kafka.contracts.user.CreateUserPreferenceEvent;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.common.serialization.StringSerializer;
 import org.springframework.context.annotation.Bean;
@@ -21,17 +20,17 @@ public class KafkaConfig {
     }
 
     @Bean
-    public ProducerFactory<String, CreateUserPreferenceEvent> producerFactory() {
+    public ProducerFactory<String, Object> producerFactory() {
         // Include broker identity, SASL, TLS, acks, and all common Spring Kafka properties.
         Map<String, Object> configProps = kafkaProperties.buildProducerProperties();
         configProps.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
         configProps.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG,
-                org.springframework.kafka.support.serializer.JsonSerializer.class);
+                org.apache.kafka.common.serialization.ByteArraySerializer.class);
         return new DefaultKafkaProducerFactory<>(configProps);
     }
 
     @Bean
-    public KafkaTemplate<String, CreateUserPreferenceEvent> kafkaTemplate() {
+    public KafkaTemplate<String, Object> kafkaTemplate() {
         return new KafkaTemplate<>(producerFactory());
     }
 

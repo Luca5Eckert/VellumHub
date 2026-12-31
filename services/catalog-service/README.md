@@ -157,8 +157,8 @@ Produced Kafka topics:
 
 | Topic | Trigger | Downstream use |
 |---|---|---|
-| `book-events` / `book-events.avro` | Book lifecycle through the transactional outbox | Ordered Recommendation and Engagement projections |
-| `reading-progress-events` / `reading-progress-events.avro` | Progress lifecycle | Engagement history and Recommendation learning |
+| `book-events` / `book-events` | Book lifecycle through the transactional outbox | Ordered Recommendation and Engagement projections |
+| `reading-progress-events` / `reading-progress-events` | Progress lifecycle | Engagement history and Recommendation learning |
 
 Topic names and event payloads are defined in `lib/kafka-contracts`.
 

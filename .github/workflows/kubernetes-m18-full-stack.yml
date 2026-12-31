@@ -84,6 +84,10 @@ jobs:
           provision_key="$(openssl rand -hex 32)"
           # Local KRaft is PLAINTEXT. Keep required Secret keys present but EMPTY;
           # SASL credentials are only supplied by the protected prod overlay.
+          kubectl -n vellumhub create secret generic schema-registry-db \
+            --from-literal=username=registry_user \
+            --from-literal=password="$(openssl rand -hex 24)" \
+            --from-literal=url=jdbc:postgresql://registry-postgres:5432/registrydb
           kubectl -n vellumhub create secret generic vellumhub-secrets \
             --from-literal=POSTGRES_USER=vellumhub \
             --from-literal=POSTGRES_PASSWORD="$db_password" \
@@ -110,8 +114,10 @@ jobs:
 
       - name: M18 - Real apps, startup, HTTP probes, rollout, rollback, restart
         run: python3 deploy/kubernetes/scripts/benchmark-full-stack.py --sha "$SOURCE_SHA"
-      - name: Book Avro real Kind freeze drain cutover and rollback
-        run: python3 tools/book_avro_cutover/kind_rehearsal.py
+      - name: Verify Registry bootstrap completed before application traffic
+        run: |
+          kubectl -n vellumhub rollout status deployment/schema-registry --timeout=2m
+          kubectl -n vellumhub logs deployment/schema-registry -c contracts | grep 'negative: PASS'
       - name: Safe Pod / event / deployment diagnostics
         if: failure()
         run: |
@@ -134,7 +140,6 @@ jobs:
             target/metrics/kubernetes-full-stack.json
             target/metrics/kubernetes-full-stack-rendered.yaml
             target/metrics/m18-gateway-image-ids.txt
-            target/metrics/book-avro-kind.json
             target/metrics/book-kind-schema-ids.json
           if-no-files-found: warn
           retention-days: 30

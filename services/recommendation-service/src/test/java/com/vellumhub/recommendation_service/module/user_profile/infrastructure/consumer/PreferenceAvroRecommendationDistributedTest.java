@@ -48,14 +48,12 @@ import static org.mockito.Mockito.when;
 @Tag("distributed")
 @Tag("preference-avro-e2e")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK, properties = {
-        "app.kafka.json-listeners.enabled=false",
 
-        "app.user-preference.json.consumer-enabled=false",
-        "app.user-preference.avro.consumer-enabled=true",
+
         "app.kafka.recovery.max-retries=0"
 })
 class PreferenceAvroRecommendationDistributedTest extends DistributedIntegrationTestSupport {
-    private static final String TOPIC = KafkaTopics.USER_PREFERENCE_EVENTS_AVRO;
+    private static final String TOPIC = KafkaTopics.USER_PREFERENCE_EVENTS;
     private static final String GROUP = KafkaConsumerGroups.RECOMMENDATION_PREFERENCES_AVRO;
     private static int schemaId;
 

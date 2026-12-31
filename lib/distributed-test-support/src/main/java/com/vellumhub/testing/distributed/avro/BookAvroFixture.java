@@ -34,7 +34,7 @@ public final class BookAvroFixture {
     }
 
     public static int register(String base) throws Exception {
-        String topicSubject = KafkaTopics.BOOK_EVENTS_AVRO + "-"
+        String topicSubject = KafkaTopics.BOOK_EVENTS + "-"
                 + com.vellumhub.kafka.avro.book.BookChangedEvent.getClassSchema().getFullName();
         String subject = URLEncoder.encode(topicSubject, StandardCharsets.UTF_8);
         try (var stream = com.vellumhub.kafka.avro.book.BookChangedEvent.class

@@ -3,7 +3,7 @@ package com.vellumhub.user_service.share.config;
 import com.vellumhub.user_service.UserServiceApplication;
 import com.vellumhub.user_service.module.user_preference.application.command.CreateUserPreferenceCommand;
 import com.vellumhub.user_service.module.user_preference.application.use_case.CreateUserPreferenceUseCase;
-import com.vellumhub.kafka.contracts.user.CreateUserPreferenceEvent;
+import com.vellumhub.kafka.contracts.user.UserPreferenceChanged;
 import com.vellumhub.user_service.module.user_preference.infrastructure.KafkaPreferenceOutbox;
 import io.opentelemetry.api.trace.Span;
 import io.opentelemetry.api.trace.SpanContext;
@@ -19,7 +19,7 @@ import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.kafka.core.KafkaTemplate;
+import com.vellumhub.user_service.module.user_preference.infrastructure.PreferenceAvroPublisher;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -49,7 +49,7 @@ import static org.mockito.Mockito.when;
 class FlywayPostgresIntegrationTest {
 
     @MockitoBean
-    KafkaTemplate<String, CreateUserPreferenceEvent> kafkaTemplate;
+    PreferenceAvroPublisher kafkaTemplate;
 
     @Container
     static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:15-alpine")
@@ -112,7 +112,7 @@ class FlywayPostgresIntegrationTest {
         var publishedContexts = new ArrayList<SpanContext>();
         var origin = SpanContext.create("0123456789abcdef0123456789abcdef", "0123456789abcdef",
                 TraceFlags.getSampled(), TraceState.getDefault());
-        when(kafkaTemplate.send(any(String.class), any(String.class), any(CreateUserPreferenceEvent.class)))
+        when(kafkaTemplate.send(any(UserPreferenceChanged.class)))
                 .thenAnswer(invocation -> {
                     publishedContexts.add(Span.current().getSpanContext());
                     return publishedContexts.size() == 1
@@ -148,11 +148,15 @@ class FlywayPostgresIntegrationTest {
         assertThat(publishedContexts.subList(0, 2)).extracting(SpanContext::getSpanId)
                 .containsOnly(origin.getSpanId());
         assertThat(Span.current().getSpanContext().isValid()).isFalse();
-        var order = inOrder(kafkaTemplate);
-        order.verify(kafkaTemplate, org.mockito.Mockito.times(2)).send("created-user-preference", userId.toString(),
-                new CreateUserPreferenceEvent(userId, List.of("Fantasy"), "existing bio"));
-        order.verify(kafkaTemplate).send("created-user-preference", userId.toString(),
-                new CreateUserPreferenceEvent(userId, List.of("History", "Adventure"), "existing bio"));
+        var sent = org.mockito.ArgumentCaptor.forClass(UserPreferenceChanged.class);
+        verify(kafkaTemplate, org.mockito.Mockito.times(3)).send(sent.capture());
+        var facts = sent.getAllValues();
+        assertThat(facts.get(0)).isEqualTo(facts.get(1));
+        assertThat(facts).extracting(UserPreferenceChanged::revision).containsExactly(0L, 0L, 1L);
+        assertThat(facts).extracting(UserPreferenceChanged::userId).containsOnly(userId);
+        assertThat(facts.get(0).genres()).containsExactly("Fantasy");
+        assertThat(facts.get(2).genres()).containsExactly("History", "Adventure");
+        assertThat(facts.get(2).about()).isEqualTo("existing bio");
         assertThat(jdbc.queryForObject("select count(*) from user_preference_outbox where user_id = ?",
                 Integer.class, userId)).isZero();
 

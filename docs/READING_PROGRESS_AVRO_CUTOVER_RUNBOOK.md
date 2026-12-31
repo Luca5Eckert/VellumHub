@@ -6,7 +6,7 @@ Status: implementation in progress; **not evidence of a production migration**.
 
 ## Boundaries
 
-- Legacy topic: `reading-progress-events`. Avro-only topic: `reading-progress-events.avro`.
+- Legacy topic: `reading-progress-events`. Avro-only topic: `reading-progress-events`.
 - Kafka key: `bookProgressId.toString()`. Keep the partition count stable and record actual per-key partition assignments before switching.
 - Writer: `com.vellumhub.kafka.avro.readingprogress.ReadingProgressChangedEvent`.
 - Registry: Apicurio ccompat v7, TopicRecordNameStrategy, BACKWARD_TRANSITIVE, `auto.register.schemas=false`; register the Git-approved contract through the controlled `schema-registry-publish.yml` workflow before enabling writers.

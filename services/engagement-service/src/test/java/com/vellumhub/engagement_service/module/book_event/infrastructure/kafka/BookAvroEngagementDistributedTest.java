@@ -32,8 +32,7 @@ import static org.awaitility.Awaitility.await;
 @Tag("book-avro-e2e")
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK,
-        properties = {"app.book.avro.consumer-enabled=true",
-                "app.kafka.recovery.max-retries=0",
+        properties = {"app.kafka.recovery.max-retries=0",
                 "app.outbox.enabled=false",
                 "spring.kafka.listener.concurrency=1"})
 class BookAvroEngagementDistributedTest extends KafkaIntegrationTestSupport {
@@ -72,7 +71,7 @@ class BookAvroEngagementDistributedTest extends KafkaIntegrationTestSupport {
     @Test
     void appliesSnapshotTombstoneAndDeduplicatesAcrossAvroBeforeBlockingRevisionGap() throws Exception {
         var book = UUID.randomUUID();
-        String topic = KafkaTopics.BOOK_EVENTS_AVRO;
+        String topic = KafkaTopics.BOOK_EVENTS;
         String dltTopic = topic + ".engagement-service-dlt";
         String registry = BookAvroFixture.registryUrl(REGISTRY);
         int schemaId = BookAvroFixture.register(registry);

@@ -2,47 +2,34 @@
   "catalog_service": {
     "publish": [
       "book-events",
-      "reading-progress-events",
-      "book-events.avro",
-      "reading-progress-events.avro"
+      "reading-progress-events"
     ],
     "subscribe": [],
-    "legacy_retry": [],
     "ordered_dlt": [],
     "groups": []
   },
   "user_service": {
     "publish": [
-      "created-user-preference",
-      "user-preference-events.avro"
+      "user-preference-events"
     ],
     "subscribe": [],
-    "legacy_retry": [],
     "ordered_dlt": [],
     "groups": []
   },
   "engagement_service": {
     "publish": [
       "engagement.ratings.v1",
-      "engagement.reactions.v1",
-      "engagement.ratings.v1.avro",
-      "engagement.reactions.v1.avro"
+      "engagement.reactions.v1"
     ],
     "subscribe": [
       "book-events",
-      "reading-progress-events",
-      "book-events.avro",
-      "reading-progress-events.avro"
+      "reading-progress-events"
     ],
-    "legacy_retry": [],
     "ordered_dlt": [
       "book-events",
-      "reading-progress-events",
-      "book-events.avro",
-      "reading-progress-events.avro"
+      "reading-progress-events"
     ],
     "groups": [
-      "engagement-service",
       "engagement-service-dlt-group",
       "engagement-service-book-avro",
       "engagement-service-reading-progress-avro"
@@ -55,32 +42,17 @@
       "reading-progress-events",
       "engagement.ratings.v1",
       "engagement.reactions.v1",
-      "created-user-preference",
-      "book-events.avro",
-      "reading-progress-events.avro",
-      "engagement.ratings.v1.avro",
-      "engagement.reactions.v1.avro",
-      "user-preference-events.avro"
-    ],
-    "legacy_retry": [
-      "created-user-preference"
+      "user-preference-events"
     ],
     "ordered_dlt": [
       "book-events",
       "reading-progress-events",
       "engagement.ratings.v1",
       "engagement.reactions.v1",
-      "book-events.avro",
-      "reading-progress-events.avro",
-      "engagement.ratings.v1.avro",
-      "engagement.reactions.v1.avro",
-      "user-preference-events.avro"
+      "user-preference-events"
     ],
     "groups": [
-      "recommendation-service",
       "recommendation-service-dlt-group",
-      "recommendation_service_group",
-      "recommendation-group",
       "recommendation-service-book-avro",
       "recommendation-service-reading-progress-avro",
       "recommendation-service-ratings-avro",

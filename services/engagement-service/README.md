@@ -101,8 +101,8 @@ Consumed topics:
 
 | Topic | Producer | Local use |
 |---|---|---|
-| `book-events` / `book-events.avro` | Catalog | Apply ordered snapshots and deletions |
-| `reading-progress-events` / `reading-progress-events.avro` | Catalog | Apply reading history in revision order |
+| `book-events` / `book-events` | Catalog | Apply ordered snapshots and deletions |
+| `reading-progress-events` / `reading-progress-events` | Catalog | Apply reading history in revision order |
 
 OrderedKafkaRecovery handles retries and quarantine. KafkaRetryConfig observes diagnostic DLT copies.
 

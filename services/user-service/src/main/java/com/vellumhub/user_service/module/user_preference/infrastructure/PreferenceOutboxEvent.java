@@ -1,6 +1,5 @@
 package com.vellumhub.user_service.module.user_preference.infrastructure;
 
-import com.vellumhub.kafka.contracts.user.CreateUserPreferenceEvent;
 import com.vellumhub.kafka.contracts.user.UserPreferenceChanged;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -39,14 +38,6 @@ class PreferenceOutboxEvent {
         this.genres = genres.toArray(String[]::new);
         this.about = about;
         this.traceparent = traceparent;
-    }
-
-    CreateUserPreferenceEvent legacyPayload() {
-        return new CreateUserPreferenceEvent(userId, List.of(genres), about);
-    }
-
-    boolean isAvro() {
-        return avroRevision != null;
     }
 
     UserPreferenceChanged avroPayload() {

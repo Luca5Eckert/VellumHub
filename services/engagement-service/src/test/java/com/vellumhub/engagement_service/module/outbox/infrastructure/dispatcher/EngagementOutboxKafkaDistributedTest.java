@@ -57,7 +57,7 @@ class EngagementOutboxKafkaDistributedTest extends KafkaIntegrationTestSupport {
             var message=new OutboxMessage(id,"RATING",event.ratingId().toString(),0L,
                     "RatingCreatedEvent",KafkaTopics.ENGAGEMENT_RATINGS,userId.toString(),event);
             var store=new JdbcOutboxStore(jdbc);
-            var transport=new KafkaOutboxTransport(new KafkaTemplate<>(factory));
+            var transport=new KafkaOutboxTransport(new com.vellumhub.engagement_service.module.outbox.infrastructure.kafka.EngagementAvroPublisher(factory, com.vellumhub.testing.distributed.avro.CanonicalWire.url()));
             var dispatcher=new OutboxDispatcher(store,transport,new SimpleMeterRegistry());
             try(var probe=KafkaProbe.subscribe(KAFKA.getBootstrapServers(),
                     KafkaTopics.ENGAGEMENT_RATINGS,"engagement-outbox")) {
@@ -65,10 +65,9 @@ class EngagementOutboxKafkaDistributedTest extends KafkaIntegrationTestSupport {
                 dispatcher.dispatch();
                 var record=probe.awaitRecord(KafkaTopics.ENGAGEMENT_RATINGS,userId.toString(),
                         ASYNC_TIMEOUT,ASYNC_POLL_INTERVAL);
-                assertThat(new String(record.value(),StandardCharsets.UTF_8))
+                assertThat(com.vellumhub.testing.distributed.avro.CanonicalWire.decoded(record.topic(), record.value()))
                         .contains(id.toString()).contains("\"revision\":0");
-                assertThat(KafkaProbe.utf8HeaderValues(record,"__TypeId__"))
-                        .contains("rating_created_event");
+                assertThat(record.value()[0]).isZero();
                 await().atMost(Duration.ofSeconds(15)).untilAsserted(()->assertThat(
                         jdbc.queryForObject("SELECT status FROM outbox_events WHERE event_id=?",
                                 String.class,id)).isEqualTo("PUBLISHED"));
@@ -76,4 +75,3 @@ class EngagementOutboxKafkaDistributedTest extends KafkaIntegrationTestSupport {
         } finally {factory.destroy();}
     }
 }
-

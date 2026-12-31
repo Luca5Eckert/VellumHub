@@ -3,7 +3,6 @@ package com.vellumhub.kafka.contracts;
 import com.vellumhub.kafka.contracts.engagement.RatingCreatedEvent;
 import com.vellumhub.kafka.contracts.engagement.ReactionChangedEvent;
 import com.vellumhub.kafka.contracts.engagement.RatingUpdatedEvent;
-import com.vellumhub.kafka.contracts.user.CreateUserPreferenceEvent;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -22,15 +21,8 @@ class KafkaContractsTest {
         assertEquals("engagement.ratings.v1", KafkaTopics.ENGAGEMENT_RATINGS);
         assertEquals("engagement.reactions.v1", KafkaTopics.ENGAGEMENT_REACTIONS);
         assertEquals("book-events", KafkaTopics.BOOK_EVENTS);
-        assertEquals("created-user-preference", KafkaTopics.CREATED_USER_PREFERENCE);
         assertEquals(".*-dlt", KafkaTopics.DLT_PATTERN);
         assertEquals("-dlt", KafkaTopics.DLT_SUFFIX);
-    }
-
-    @Test
-    void shouldExposeCanonicalTypeAliases() {
-        assertEquals("reaction_changed_event", KafkaTypeAliases.REACTION_CHANGED_EVENT);
-        assertEquals("created_user_preference", KafkaTypeAliases.CREATED_USER_PREFERENCE);
     }
 
     @Test
@@ -55,8 +47,7 @@ class KafkaContractsTest {
 
         assertNotNull(new RatingCreatedEvent(eventId, occurredAt, 10L, userId, bookId, 5, 0L));
         assertNotNull(new RatingUpdatedEvent(eventId, occurredAt, 10L, userId, bookId, 3, 5, true, 1L));
-        assertNotNull(new ReactionChangedEvent(eventId, occurredAt, 20L, userId, bookId, "POSITIVE", "VERY_POSITIVE"));
-        assertNotNull(new CreateUserPreferenceEvent(userId, genres, "About"));
+        assertNotNull(new ReactionChangedEvent(eventId, occurredAt, 20L, userId, bookId, "POSITIVE", "VERY_POSITIVE", 0L));
     }
 
     @Test
@@ -98,7 +89,7 @@ class KafkaContractsTest {
                 userId,
                 bookId,
                 "POSITIVE",
-                "VERY_POSITIVE"
+                "VERY_POSITIVE", 0L
         );
 
         assertEquals(eventId, event.eventId());
@@ -108,22 +99,5 @@ class KafkaContractsTest {
         assertEquals(bookId, event.bookId());
         assertEquals("POSITIVE", event.oldTypeReaction());
         assertEquals("VERY_POSITIVE", event.newTypeReaction());
-        assertEquals("VERY_POSITIVE", event.typeReaction());
-        assertEquals("VERY_POSITIVE", event.resultingTypeReaction());
-    }
-
-    @Test
-    @SuppressWarnings("removal")
-    void shouldKeepLegacyReactionPayloadReadableDuringMigration() {
-        UUID userId = UUID.randomUUID();
-        UUID bookId = UUID.randomUUID();
-
-        ReactionChangedEvent event = new ReactionChangedEvent(userId, bookId, "POSITIVE");
-
-        assertNull(event.eventId());
-        assertNull(event.occurredAt());
-        assertNull(event.reactionId());
-        assertNull(event.oldTypeReaction());
-        assertEquals("POSITIVE", event.resultingTypeReaction());
     }
 }

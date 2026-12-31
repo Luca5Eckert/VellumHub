@@ -18,18 +18,16 @@ public class OrderedEngagementAvroConsumer {
         this.decoder=decoder; this.processor=processor;
     }
 
-    @KafkaListener(topics=KafkaTopics.ENGAGEMENT_RATINGS_AVRO,
+    @KafkaListener(topics=KafkaTopics.ENGAGEMENT_RATINGS,
             groupId=KafkaConsumerGroups.RECOMMENDATION_RATINGS_AVRO,
-            containerFactory="orderedRatingAvroContainerFactory",
-            autoStartup="${app.engagement.ratings.avro.consumer-enabled:false}")
+            containerFactory="orderedRatingAvroContainerFactory")
     public void ratings(ConsumerRecord<String,byte[]> record) {
         processor.apply(decoder.decode(record.topic(),record.key(),record.value()));
     }
 
-    @KafkaListener(topics=KafkaTopics.ENGAGEMENT_REACTIONS_AVRO,
+    @KafkaListener(topics=KafkaTopics.ENGAGEMENT_REACTIONS,
             groupId=KafkaConsumerGroups.RECOMMENDATION_REACTIONS_AVRO,
-            containerFactory="orderedReactionAvroContainerFactory",
-            autoStartup="${app.engagement.reactions.avro.consumer-enabled:false}")
+            containerFactory="orderedReactionAvroContainerFactory")
     public void reactions(ConsumerRecord<String,byte[]> record) {
         processor.apply(decoder.decode(record.topic(),record.key(),record.value()));
     }

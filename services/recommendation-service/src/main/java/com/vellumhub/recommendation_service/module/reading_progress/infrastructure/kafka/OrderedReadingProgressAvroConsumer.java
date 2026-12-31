@@ -20,10 +20,9 @@ public class OrderedReadingProgressAvroConsumer {
         this.projection = projection;
     }
 
-    @KafkaListener(topics=KafkaTopics.READING_PROGRESS_AVRO,
+    @KafkaListener(topics=KafkaTopics.READING_PROGRESS,
             groupId=KafkaConsumerGroups.RECOMMENDATION_READING_PROGRESS_AVRO,
-            containerFactory="orderedReadingProgressAvroContainerFactory",
-            autoStartup="${app.reading-progress.avro.consumer-enabled:false}")
+            containerFactory="orderedReadingProgressAvroContainerFactory")
     public void consume(ConsumerRecord<String,byte[]> record) {
         // Failure handler sees the unchanged byte[] (magic byte + schema ID).
         var event = decoder.decode(record.topic(),record.key(),record.value());

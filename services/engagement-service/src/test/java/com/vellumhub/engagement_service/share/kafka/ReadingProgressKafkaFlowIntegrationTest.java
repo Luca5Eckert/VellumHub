@@ -32,13 +32,10 @@ import static org.awaitility.Awaitility.await;
         "spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.PostgreSQLDialect",
         "spring.kafka.consumer.key-deserializer=org.apache.kafka.common.serialization.StringDeserializer",
         "spring.kafka.consumer.value-deserializer=org.springframework.kafka.support.serializer.ErrorHandlingDeserializer",
-        "spring.kafka.consumer.properties.spring.deserializer.value.delegate.class=org.springframework.kafka.support.serializer.JsonDeserializer",
-        "spring.kafka.consumer.properties.spring.json.trusted.packages=com.vellumhub.kafka.contracts.readingprogress",
-        "spring.kafka.consumer.properties.spring.json.type.mapping=reading_progress_changed_event:com.vellumhub.kafka.contracts.readingprogress.ReadingProgressChangedEvent",
+        "spring.kafka.consumer.properties.spring.deserializer.value.delegate.class=org.apache.kafka.common.serialization.ByteArrayDeserializer",
         "spring.kafka.consumer.auto-offset-reset=earliest",
         "spring.kafka.producer.key-serializer=org.apache.kafka.common.serialization.StringSerializer",
-        "spring.kafka.producer.value-serializer=org.springframework.kafka.support.serializer.JsonSerializer",
-        "spring.kafka.producer.properties.spring.json.type.mapping=reading_progress_changed_event:com.vellumhub.kafka.contracts.readingprogress.ReadingProgressChangedEvent",
+        "spring.kafka.producer.value-serializer=com.vellumhub.testing.distributed.avro.CanonicalWire",
         "management.health.kafka.enabled=false",
         "jwt.public-key-location=classpath:security/test-public.pem"
 })
@@ -48,6 +45,7 @@ class ReadingProgressKafkaFlowIntegrationTest {
 
     @DynamicPropertySource
     static void database(DynamicPropertyRegistry registry) {
+        registry.add("app.reading-progress.avro.registry-url", com.vellumhub.testing.distributed.avro.CanonicalWire::url);
         registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
         registry.add("spring.datasource.username", POSTGRES::getUsername);
         registry.add("spring.datasource.password", POSTGRES::getPassword);

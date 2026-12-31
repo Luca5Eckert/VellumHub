@@ -8,21 +8,51 @@ import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
+import com.vellumhub.recommendation_service.share.metrics.VellumHubMetrics;
+import com.vellumhub.recommendation_service.share.application.EventProcessingOutcome;
+import io.micrometer.core.instrument.Timer;
+import lombok.extern.slf4j.Slf4j;
+
 /** Raw Kafka wire is preserved for OrderedKafkaRecovery/DLT and original-offset replay. */
+@Slf4j
 @Component
 public class OrderedBookAvroConsumer {
     private final BookAvroDecoder decoder;
     private final ApplyBookEventUseCase projection;
-    public OrderedBookAvroConsumer(BookAvroDecoder decoder, ApplyBookEventUseCase projection) {
+    private final VellumHubMetrics metrics;
+
+    public OrderedBookAvroConsumer(BookAvroDecoder decoder, ApplyBookEventUseCase projection, VellumHubMetrics metrics) {
+        this.metrics = metrics;
         this.decoder = decoder; this.projection = projection;
     }
-    @KafkaListener(topics = KafkaTopics.BOOK_EVENTS_AVRO,
+    @KafkaListener(topics = KafkaTopics.BOOK_EVENTS,
             groupId = KafkaConsumerGroups.RECOMMENDATION_BOOK_AVRO,
-            containerFactory = "orderedBookAvroContainerFactory",
-            autoStartup = "${app.book.avro.consumer-enabled:false}")
+            containerFactory = "orderedBookAvroContainerFactory")
     public void consume(ConsumerRecord<String, byte[]> record) {
         var event = decoder.decode(record.topic(), record.key(), record.value());
-        // Existing @Transactional method owns the read-model mutation and revision fence.
-        projection.execute(event);
+        Timer.Sample sample=metrics.startKafkaProcessing();
+        try {
+            EventProcessingOutcome outcome = projection.execute(event);
+            if (outcome == EventProcessingOutcome.DUPLICATE) {
+                metrics.recordKafkaDuplicate(KafkaTopics.BOOK_EVENTS,"BookChangedEvent",KafkaConsumerGroups.RECOMMENDATION_BOOK_AVRO);
+                log.debug("operation=book_event_duplicate, bookId={}, eventId={}, revision={}",
+                        event.bookId(),event.eventId(),event.revision());
+            }
+            metrics.recordKafkaConsumed(KafkaTopics.BOOK_EVENTS,"BookChangedEvent",KafkaConsumerGroups.RECOMMENDATION_BOOK_AVRO);
+            metrics.recordKafkaProcessingDuration(sample,KafkaTopics.BOOK_EVENTS,"BookChangedEvent",
+                    KafkaConsumerGroups.RECOMMENDATION_BOOK_AVRO,
+                    outcome == EventProcessingOutcome.DUPLICATE ? "duplicate" : "success");
+            if (outcome == EventProcessingOutcome.APPLIED)
+                log.debug("operation=book_projection_applied, bookId={}, eventId={}, kind={}, revision={}",
+                    event.bookId(),event.eventId(),event.kind(),event.revision());
+        } catch(RuntimeException ex) {
+            metrics.recordKafkaConsumeFailed(KafkaTopics.BOOK_EVENTS,"BookChangedEvent",
+                    KafkaConsumerGroups.RECOMMENDATION_BOOK_AVRO);
+            metrics.recordKafkaProcessingDuration(sample,KafkaTopics.BOOK_EVENTS,"BookChangedEvent",
+                    KafkaConsumerGroups.RECOMMENDATION_BOOK_AVRO,"failure");
+            log.error("operation=book_projection_failed, bookId={}, eventId={}, kind={}, revision={}",
+                    event.bookId(),event.eventId(),event.kind(),event.revision(),ex);
+            throw ex;
+        }
     }
 }

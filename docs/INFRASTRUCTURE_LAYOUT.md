@@ -14,9 +14,9 @@ workflow de publicação **reusa os mesmos bytes** (sem rebuild).
 | Auth | deps-jwt | Alpine JRE 21 | porta de gerenciamento 9001 |
 | Gateway | deps-jwt | Alpine JRE 21 | 8080 |
 | User | deps-kafka | Alpine JRE 21 | 8080 |
-| Catalog | deps-avro | Alpine JRE 21 | 8080 |
-| Engagement | deps-avro | Alpine JRE 21 | 8080 |
-| Recommendation | deps-avro | Debian JRE 21 + libstdc++6 | 8080 |
+| Catalog | deps-kafka | Alpine JRE 21 | 8080 |
+| Engagement | deps-kafka | Alpine JRE 21 | 8080 |
+| Recommendation | deps-kafka | Debian JRE 21 + libstdc++6 | 8080 |
 
 O Auth continua com API na porta 9000. O agente OpenTelemetry é distribuído
 com as seis imagens, mas não é ativado por padrão no Auth. O usuário runtime

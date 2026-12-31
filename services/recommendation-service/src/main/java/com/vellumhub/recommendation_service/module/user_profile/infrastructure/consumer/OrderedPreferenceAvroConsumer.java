@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class OrderedPreferenceAvroConsumer {
-    private static final String TOPIC = KafkaTopics.USER_PREFERENCE_EVENTS_AVRO;
+    private static final String TOPIC = KafkaTopics.USER_PREFERENCE_EVENTS;
     private static final String GROUP = KafkaConsumerGroups.RECOMMENDATION_PREFERENCES_AVRO;
     private static final String EVENT_TYPE = "UserPreferenceChangedEvent";
 
@@ -27,8 +27,7 @@ public class OrderedPreferenceAvroConsumer {
 
     @KafkaListener(topics = TOPIC,
             groupId = GROUP,
-            containerFactory = "orderedPreferenceAvroContainerFactory",
-            autoStartup = "${app.user-preference.avro.consumer-enabled:false}")
+            containerFactory = "orderedPreferenceAvroContainerFactory")
     public void consume(ConsumerRecord<String, byte[]> record) {
         var timer = metrics.startKafkaProcessing();
         try {

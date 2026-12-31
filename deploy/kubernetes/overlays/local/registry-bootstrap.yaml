@@ -1,0 +1,39 @@
+# The Service exposes only Ready pods. Keep it unavailable through publication and verification.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: schema-registry}
+spec:
+  template:
+    spec:
+      volumes:
+        - name: contracts
+          configMap: {name: registry-files}
+      containers:
+        - name: contracts
+          image: python:3.12-alpine
+          workingDir: /tmp
+          securityContext:
+            runAsUser: 10001
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}
+          resources: {requests: {cpu: 10m, memory: 24Mi}, limits: {cpu: 200m, memory: 96Mi}}
+          volumeMounts: [{name: contracts, mountPath: /contracts, readOnly: true}]
+          command:
+            - sh
+            - -ec
+            - |
+              python3 - <<'PYTHON'
+              import json, pathlib
+              for name, data in json.loads(pathlib.Path("/contracts/registry-files.json").read_text()).items():
+                  path = pathlib.Path(name).resolve()
+                  assert path.is_relative_to("/tmp")
+                  path.parent.mkdir(parents=True, exist_ok=True)
+                  path.write_text(data)
+              PYTHON
+              sh tools/schema_registry/bootstrap.sh
+              touch /tmp/verified
+              exec sleep infinity
+          readinessProbe:
+            exec: {command: [test, -f, /tmp/verified]}
+            periodSeconds: 3

@@ -1,0 +1,64 @@
+name: OBS-09 Compose evidence
+on:
+  pull_request:
+    paths:
+      - .github/workflows/observability-proof.yml
+      - infra/compose/observability-proof.yaml
+      - infra/scripts/validation/verify-observability.py
+      - infra/scripts/validation/test_observability.py
+      - infra/observability/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      COMPOSE_FILE: compose.yaml:infra/compose/observability-proof.yaml
+      COMPOSE_PROFILES: observability
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s infra/scripts/validation
+      - name: Prepare disposable Compose project
+        run: |
+          cp .env.example .env
+          echo "VELLUM_INTERNAL_PROVISION_KEY=$(openssl rand -hex 32)" >> .env
+          mkdir -p .local/auth-keys
+          openssl genpkey -quiet -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out .local/auth-keys/signing-private.pem
+          openssl pkey -in .local/auth-keys/signing-private.pem -pubout -out .local/auth-keys/signing-public.pem
+          chmod 600 .local/auth-keys/signing-private.pem
+          sudo chown 10001:10001 .local/auth-keys/signing-private.pem
+          docker compose config --quiet
+          bash tools/ci/retry_dependency_resolution.sh docker compose up -d --build
+      - name: Exercise Gateway and ordered Book consumption
+        shell: bash
+        run: |
+          set -euo pipefail
+          export OBS_BOOK_EVENT_ID="$(cat /proc/sys/kernel/random/uuid)"
+          python3 infra/scripts/validation/verify-observability.py --e2e --timeout 420 > "$RUNNER_TEMP/proof" &
+          probe=$!
+          trap 'cat "$RUNNER_TEMP/proof"' EXIT
+          until grep -q '^READY ' "$RUNNER_TEMP/proof"; do
+            kill -0 "$probe" || exit 1
+            sleep 2
+          done
+          # Exercise the real SQL relay and Registry serializer on disposable data.
+          python3 - <<'PY' | docker compose exec -T postgres-catalog sh -ec 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d catalog_db'
+          import datetime, json, os, uuid
+          key = str(uuid.uuid4())
+          event = dict(eventId=os.environ["OBS_BOOK_EVENT_ID"], occurredAt=datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                       bookId=key, revision=0, kind="CREATED",
+                       state=dict(title="Observability fixture", description="Synthetic test",
+                                  releaseYear=2026, coverUrl="https://example.invalid/cover", author="Fixture",
+                                  isbn="9780000000000", pageCount=300, publisher="Fixture", genres=["testing"]))
+          print(f"""INSERT INTO outbox_events(event_id,aggregate_type,aggregate_id,aggregate_version,event_type,topic,message_key,payload)
+          VALUES ('{event["eventId"]}','BOOK','{key}',0,'BookChangedEvent','book-events','{key}','{json.dumps(event)}'::jsonb);""")
+          PY
+          wait "$probe"
+      - if: failure()
+        run: docker compose ps -a
+      - if: always()
+        run: docker compose down

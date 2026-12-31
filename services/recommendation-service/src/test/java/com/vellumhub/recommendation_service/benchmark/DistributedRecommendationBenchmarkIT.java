@@ -478,7 +478,7 @@ class DistributedRecommendationBenchmarkIT extends DistributedIntegrationTestSup
                 .all()
                 .get(5, TimeUnit.SECONDS);
         Map<TopicPartition, OffsetAndMetadata> committed = adminClient
-                .listConsumerGroupOffsets(KafkaConsumerGroups.RECOMMENDATION_SERVICE)
+                .listConsumerGroupOffsets(KafkaConsumerGroups.RECOMMENDATION_RATINGS_AVRO)
                 .partitionsToOffsetAndMetadata()
                 .get(5, TimeUnit.SECONDS);
 
@@ -546,7 +546,7 @@ class DistributedRecommendationBenchmarkIT extends DistributedIntegrationTestSup
                 configuration.scenarios(),
                 RatingCreatedEvent.class.getSimpleName(),
                 KafkaTopics.ENGAGEMENT_RATINGS,
-                KafkaConsumerGroups.RECOMMENDATION_SERVICE,
+                KafkaConsumerGroups.RECOMMENDATION_RATINGS_AVRO,
                 configuration.readWarmupRequests(),
                 configuration.readMeasuredRequests(),
                 1,

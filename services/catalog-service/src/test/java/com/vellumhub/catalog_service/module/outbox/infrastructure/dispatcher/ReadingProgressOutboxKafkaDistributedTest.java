@@ -63,7 +63,9 @@ class ReadingProgressOutboxKafkaDistributedTest extends KafkaIntegrationTestSupp
                     "READING", 0, 12, 0L, ReadingProgressChangedEvent.Kind.CREATED);
             var writer = new JdbcOutboxWriter(jdbc);
             var store = new JdbcOutboxStore(jdbc);
-            var producer = new KafkaOutboxTransport(new KafkaTemplate<>(factory));
+            var producer = new KafkaOutboxTransport(
+                    new com.vellumhub.catalog_service.module.outbox.infrastructure.kafka.BookAvroPublisher(factory, com.vellumhub.testing.distributed.avro.CanonicalWire.url()),
+                    new com.vellumhub.catalog_service.module.outbox.infrastructure.kafka.ReadingProgressAvroPublisher(factory, com.vellumhub.testing.distributed.avro.CanonicalWire.url()));
             var dispatcher = new OutboxDispatcher(store, producer, new SimpleMeterRegistry());
 
             try (KafkaProbe probe = KafkaProbe.subscribe(
@@ -78,10 +80,9 @@ class ReadingProgressOutboxKafkaDistributedTest extends KafkaIntegrationTestSupp
                         KafkaTopics.READING_PROGRESS, aggregateId.toString(),
                         ASYNC_TIMEOUT, ASYNC_POLL_INTERVAL);
                 assertThat(record.key()).isEqualTo(aggregateId.toString());
-                assertThat(new String(record.value(), StandardCharsets.UTF_8))
+                assertThat(com.vellumhub.testing.distributed.avro.CanonicalWire.decoded(record.topic(), record.value()))
                         .contains(eventId.toString()).contains("\"revision\":0");
-                assertThat(KafkaProbe.utf8HeaderValues(record, "__TypeId__"))
-                        .contains("reading_progress_changed_event");
+                assertThat(record.value()[0]).isZero();
                 await().atMost(Duration.ofSeconds(15)).untilAsserted(() ->
                         assertThat(jdbc.queryForObject(
                                 "SELECT status FROM outbox_events WHERE event_id=?",

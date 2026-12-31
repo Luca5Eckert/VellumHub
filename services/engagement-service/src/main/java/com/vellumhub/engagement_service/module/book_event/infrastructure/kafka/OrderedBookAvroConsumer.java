@@ -16,10 +16,9 @@ public class OrderedBookAvroConsumer {
     public OrderedBookAvroConsumer(BookAvroDecoder decoder, ApplyBookEventUseCase projection) {
         this.decoder = decoder; this.projection = projection;
     }
-    @KafkaListener(topics = KafkaTopics.BOOK_EVENTS_AVRO,
+    @KafkaListener(topics = KafkaTopics.BOOK_EVENTS,
             groupId = KafkaConsumerGroups.ENGAGEMENT_BOOK_AVRO,
-            containerFactory = "orderedBookAvroContainerFactory",
-            autoStartup = "${app.book.avro.consumer-enabled:false}")
+            containerFactory = "orderedBookAvroContainerFactory")
     public void consume(ConsumerRecord<String, byte[]> record) {
         var event = decoder.decode(record.topic(), record.key(), record.value());
         // Existing @Transactional method owns the read-model mutation and revision fence.

@@ -56,7 +56,9 @@ class CatalogToRecommendationE2ETest extends RecommendationE2ETestSupport {
         when(embeddingBookProvider.of(anyString(), anyString(), anyString(), anyList()))
                 .thenReturn(embedding);
 
-        catalogProducer = new KafkaOutboxTransport(kafkaTemplate);
+        catalogProducer = new KafkaOutboxTransport(
+                    new com.vellumhub.catalog_service.module.outbox.infrastructure.kafka.BookAvroPublisher(kafkaTemplate.getProducerFactory(), com.vellumhub.testing.distributed.avro.CanonicalWire.url()),
+                    new com.vellumhub.catalog_service.module.outbox.infrastructure.kafka.ReadingProgressAvroPublisher(kafkaTemplate.getProducerFactory(), com.vellumhub.testing.distributed.avro.CanonicalWire.url()));
     }
 
     @Test

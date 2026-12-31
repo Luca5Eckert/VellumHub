@@ -37,7 +37,7 @@ class KafkaContractShapeFitnessTest {
                     "eventId", java.util.UUID.class, "occurredAt", java.time.Instant.class,
                     "reactionId", Long.class, "userId", java.util.UUID.class,
                     "bookId", java.util.UUID.class, "oldTypeReaction", String.class,
-                    "newTypeReaction", String.class, "typeReaction", String.class,
+                    "newTypeReaction", String.class,
                     "revision", Long.class)
     );
 
@@ -55,11 +55,9 @@ class KafkaContractShapeFitnessTest {
     }
 
     @Test
-    void deletionAndLegacyReactionContractsRemainRepresentable() {
+    void deletionAndBaselineContractsRemainRepresentable() {
         assertNotNull(BookChangedEvent.Kind.valueOf("DELETED"));
         assertNotNull(BookChangedEvent.Kind.valueOf("BASELINE"));
         assertNotNull(ReadingProgressChangedEvent.Kind.valueOf("BASELINE"));
-        assertDoesNotThrow(() -> ReactionChangedEvent.class.getDeclaredConstructor(
-                java.util.UUID.class, java.util.UUID.class, String.class));
     }
 }

@@ -2,7 +2,6 @@ package com.vellumhub.recommendation_service.support;
 
 import com.vellumhub.testing.distributed.container.KafkaPgvectorIntegrationTestSupport;
 import org.apache.kafka.common.serialization.StringSerializer;
-import org.springframework.kafka.support.serializer.JsonSerializer;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertySource;
@@ -11,12 +10,6 @@ import org.springframework.test.context.DynamicPropertySource;
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 public abstract class DistributedIntegrationTestSupport extends KafkaPgvectorIntegrationTestSupport {
 
-    private static final String PRODUCER_TYPE_MAPPINGS = String.join(",",
-            "book_changed_event:com.vellumhub.kafka.contracts.book.BookChangedEvent",
-            "reading_progress_changed_event:com.vellumhub.kafka.contracts.readingprogress.ReadingProgressChangedEvent",
-            "rating_updated_event:com.vellumhub.kafka.contracts.engagement.RatingUpdatedEvent",
-            "rating_created_event:com.vellumhub.kafka.contracts.engagement.RatingCreatedEvent"
-    );
 
     @DynamicPropertySource
     static void configureDistributedDependencies(DynamicPropertyRegistry registry) {
@@ -28,15 +21,15 @@ public abstract class DistributedIntegrationTestSupport extends KafkaPgvectorInt
         registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
         registry.add("spring.flyway.enabled", () -> "true");
 
+        for (String stream : new String[]{"book", "reading-progress", "engagement"}) {
+            registry.add(stream.toUpperCase(java.util.Locale.ROOT).replace("-", "_") + "_AVRO_REGISTRY_URL", com.vellumhub.testing.distributed.avro.CanonicalWire::url);
+        }
         registry.add("spring.kafka.bootstrap-servers", KAFKA::getBootstrapServers);
         registry.add("spring.kafka.admin.fail-fast", () -> "true");
         registry.add("spring.kafka.consumer.auto-offset-reset", () -> "earliest");
         registry.add("spring.kafka.producer.key-serializer", () -> StringSerializer.class.getName());
-        registry.add("spring.kafka.producer.value-serializer", () -> JsonSerializer.class.getName());
-        registry.add("spring.kafka.producer.properties.spring.json.add.type.headers", () -> "true");
-        registry.add("spring.kafka.producer.properties.spring.json.type.mapping", () -> PRODUCER_TYPE_MAPPINGS);
+        registry.add("spring.kafka.producer.value-serializer", () -> com.vellumhub.testing.distributed.avro.CanonicalWire.class.getName());
 
-        registry.add("app.kafka.retry.backoff-ms", () -> "100");
         registry.add("management.health.kafka.enabled", () -> "false");
         registry.add("jwt.public-key-location", () -> "classpath:security/test-public.pem");
         registry.add("server.port", () -> "0");

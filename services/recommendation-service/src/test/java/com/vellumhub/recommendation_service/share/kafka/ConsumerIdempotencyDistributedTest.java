@@ -92,13 +92,13 @@ class ConsumerIdempotencyDistributedTest extends DistributedIntegrationTestSuppo
             assertThat(KafkaProbe.utf8HeaderValues(dead,"x-vellum-source-topic"))
                     .containsExactly(KafkaTopics.BOOK_EVENTS);
             assertThat(KafkaProbe.utf8HeaderValues(dead,"x-vellum-consumer-group"))
-                    .containsExactly(KafkaConsumerGroups.RECOMMENDATION_SERVICE);
+                    .containsExactly(KafkaConsumerGroups.RECOMMENDATION_BOOK_AVRO);
         }
         await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
             assertThat(jdbc.queryForObject("""
                     SELECT COUNT(*) FROM kafka_consumer_quarantine
                     WHERE consumer_group=? AND source_topic=? AND status='BLOCKED'
-                    """, Integer.class,KafkaConsumerGroups.RECOMMENDATION_SERVICE,
+                    """, Integer.class,KafkaConsumerGroups.RECOMMENDATION_BOOK_AVRO,
                     KafkaTopics.BOOK_EVENTS)).isEqualTo(1);
         });
         assertThat(count("processed_events","event_id",event.eventId())).isZero();
@@ -241,8 +241,7 @@ class ConsumerIdempotencyDistributedTest extends DistributedIntegrationTestSuppo
             kafka.send(KafkaTopics.ENGAGEMENT_RATINGS,user.toString(),event).get(5,TimeUnit.SECONDS);
             var delivered = probe.awaitRecord(KafkaTopics.ENGAGEMENT_RATINGS, user.toString(),
                     Duration.ofSeconds(10), Duration.ofMillis(100));
-            assertThat(KafkaProbe.utf8HeaderValues(delivered, "__TypeId__"))
-                    .containsExactly("rating_created_event");
+            assertThat(delivered.value()[0]).isZero();
         }
         await().atMost(ASYNC_TIMEOUT).pollInterval(ASYNC_POLL_INTERVAL).untilAsserted(() -> {
             assertThat(count("processed_engagement_events","event_id",id)).isEqualTo(1);
@@ -294,7 +293,7 @@ class ConsumerIdempotencyDistributedTest extends DistributedIntegrationTestSuppo
     private double duplicateCount() {
         var counter=registry.find(VellumHubMetrics.KAFKA_EVENTS_DUPLICATE)
                 .tags("topic","engagement-events","event_type","RatingCreatedEvent",
-                        "consumer_group",KafkaConsumerGroups.RECOMMENDATION_SERVICE).counter();
+                        "consumer_group",KafkaConsumerGroups.RECOMMENDATION_BOOK_AVRO).counter();
         return counter==null?0:counter.count();
     }
 

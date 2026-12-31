@@ -70,11 +70,11 @@ class EngagementOutboxKafkaIntegrationTest {
                 new StringSerializer(),new JsonSerializer<>());
         try {
             var dispatcher=new OutboxDispatcher(store,
-                    new KafkaOutboxTransport(new KafkaTemplate<>(factory)),new SimpleMeterRegistry());
+                    new KafkaOutboxTransport(new com.vellumhub.engagement_service.module.outbox.infrastructure.kafka.EngagementAvroPublisher(factory, com.vellumhub.testing.distributed.avro.CanonicalWire.url())),new SimpleMeterRegistry());
             var consumerProps=KafkaTestUtils.consumerProps("outbox-engagement-test","false",broker);
             consumerProps.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG,"earliest");
-            try(var consumer=new DefaultKafkaConsumerFactory<String,String>(consumerProps,
-                    new StringDeserializer(),new StringDeserializer()).createConsumer()) {
+            try(var consumer=new DefaultKafkaConsumerFactory<String,byte[]>(consumerProps,
+                    new StringDeserializer(),new org.apache.kafka.common.serialization.ByteArrayDeserializer()).createConsumer()) {
                 consumer.subscribe(java.util.List.of(KafkaTopics.ENGAGEMENT_RATINGS));
                 dispatcher.dispatch();
                 await().atMost(Duration.ofSeconds(25)).untilAsserted(()->{
@@ -86,9 +86,9 @@ class EngagementOutboxKafkaIntegrationTest {
                 for(int i=0;i<10 && !found;i++) {
                     var records=consumer.poll(Duration.ofSeconds(1));
                     for(var record:records) {
-                        if(record.value().contains(event.eventId().toString())) {
+                        if(com.vellumhub.testing.distributed.avro.CanonicalWire.decoded(record.topic(), record.value()).contains(event.eventId().toString())) {
                             assertThat(record.key()).isEqualTo(event.userId().toString());
-                            assertThat(record.value()).contains("\"ratingId\":9403");
+                            assertThat(com.vellumhub.testing.distributed.avro.CanonicalWire.decoded(record.topic(), record.value())).contains("\"ratingId\":9403");
                             found=true;
                         }
                     }

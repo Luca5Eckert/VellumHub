@@ -2,121 +2,117 @@
   "format": 1,
   "subjects": [
     {
-      "topic": "book-events.avro",
+      "topic": "book-events",
       "record": "com.vellumhub.kafka.avro.book.BookChangedEvent",
       "compatibility": "BACKWARD_TRANSITIVE",
       "versions": [
         {
           "label": "v1",
-          "file": "integration-tests/schema-evolution-poc/src/test/resources/history/book-v1.avsc"
-        },
-        {
-          "label": "v2",
-          "file": "lib/kafka-avro-contracts/src/main/avro/BookChangedEvent.avsc"
+          "file": "lib/kafka-contracts/src/main/avro/BookChangedEvent.avsc"
         }
       ],
-      "positive": "integration-tests/schema-evolution-poc/src/test/resources/history/book-v3-compatible.avsc",
-      "negative": "integration-tests/schema-evolution-poc/src/test/resources/history/book-v3-incompatible.avsc"
+      "positive": "integration-tests/schema-evolution-poc/src/test/resources/history/canonical-book-v2-compatible.avsc",
+      "negative": "integration-tests/schema-evolution-poc/src/test/resources/history/canonical-book-v2-incompatible.avsc"
     },
     {
-      "topic": "reading-progress-events.avro",
+      "topic": "reading-progress-events",
       "record": "com.vellumhub.kafka.avro.readingprogress.ReadingProgressChangedEvent",
       "compatibility": "BACKWARD_TRANSITIVE",
       "versions": [
         {
           "label": "v1",
-          "file": "lib/kafka-avro-contracts/src/main/avro/ReadingProgressChangedEvent.avsc"
+          "file": "lib/kafka-contracts/src/main/avro/ReadingProgressChangedEvent.avsc"
         }
       ],
       "positive": "integration-tests/schema-evolution-poc/src/test/resources/history/reading-progress-v2-compatible.avsc",
       "negative": "integration-tests/schema-evolution-poc/src/test/resources/history/reading-progress-v2-incompatible.avsc"
     },
     {
-      "topic": "engagement.ratings.v1.avro",
+      "topic": "engagement.ratings.v1",
       "record": "com.vellumhub.kafka.avro.engagement.RatingCreatedEvent",
       "compatibility": "BACKWARD_TRANSITIVE",
       "versions": [
         {
           "label": "v1",
-          "file": "lib/kafka-avro-contracts/src/main/avro/RatingCreatedEvent.avsc"
+          "file": "lib/kafka-contracts/src/main/avro/RatingCreatedEvent.avsc"
         }
       ],
       "positive": "integration-tests/schema-evolution-poc/src/test/resources/history/rating-created-event-v2-compatible.avsc",
       "negative": "integration-tests/schema-evolution-poc/src/test/resources/history/rating-created-event-v2-incompatible.avsc"
     },
     {
-      "topic": "engagement.ratings.v1.avro",
+      "topic": "engagement.ratings.v1",
       "record": "com.vellumhub.kafka.avro.engagement.RatingUpdatedEvent",
       "compatibility": "BACKWARD_TRANSITIVE",
       "versions": [
         {
           "label": "v1",
-          "file": "lib/kafka-avro-contracts/src/main/avro/RatingUpdatedEvent.avsc"
+          "file": "lib/kafka-contracts/src/main/avro/RatingUpdatedEvent.avsc"
         }
       ],
       "positive": "integration-tests/schema-evolution-poc/src/test/resources/history/rating-updated-event-v2-compatible.avsc",
       "negative": "integration-tests/schema-evolution-poc/src/test/resources/history/rating-updated-event-v2-incompatible.avsc"
     },
     {
-      "topic": "engagement.ratings.v1.avro",
+      "topic": "engagement.ratings.v1",
       "record": "com.vellumhub.kafka.avro.engagement.RatingDeletedEvent",
       "compatibility": "BACKWARD_TRANSITIVE",
       "versions": [
         {
           "label": "v1",
-          "file": "lib/kafka-avro-contracts/src/main/avro/RatingDeletedEvent.avsc"
+          "file": "lib/kafka-contracts/src/main/avro/RatingDeletedEvent.avsc"
         }
       ],
       "positive": "integration-tests/schema-evolution-poc/src/test/resources/history/rating-deleted-event-v2-compatible.avsc",
       "negative": "integration-tests/schema-evolution-poc/src/test/resources/history/rating-deleted-event-v2-incompatible.avsc"
     },
     {
-      "topic": "engagement.ratings.v1.avro",
+      "topic": "engagement.ratings.v1",
       "record": "com.vellumhub.kafka.avro.engagement.RatingBaselineEvent",
       "compatibility": "BACKWARD_TRANSITIVE",
       "versions": [
         {
           "label": "v1",
-          "file": "lib/kafka-avro-contracts/src/main/avro/RatingBaselineEvent.avsc"
+          "file": "lib/kafka-contracts/src/main/avro/RatingBaselineEvent.avsc"
         }
       ],
       "positive": "integration-tests/schema-evolution-poc/src/test/resources/history/rating-baseline-event-v2-compatible.avsc",
       "negative": "integration-tests/schema-evolution-poc/src/test/resources/history/rating-baseline-event-v2-incompatible.avsc"
     },
     {
-      "topic": "engagement.reactions.v1.avro",
+      "topic": "engagement.reactions.v1",
       "record": "com.vellumhub.kafka.avro.engagement.ReactionChangedEvent",
       "compatibility": "BACKWARD_TRANSITIVE",
       "versions": [
         {
           "label": "v1",
-          "file": "lib/kafka-avro-contracts/src/main/avro/ReactionChangedEvent.avsc"
+          "file": "lib/kafka-contracts/src/main/avro/ReactionChangedEvent.avsc"
         }
       ],
-      "positive": "integration-tests/schema-evolution-poc/src/test/resources/history/reaction-changed-event-v2-compatible.avsc",
-      "negative": "integration-tests/schema-evolution-poc/src/test/resources/history/reaction-changed-event-v2-incompatible.avsc"
+      "positive": "integration-tests/schema-evolution-poc/src/test/resources/history/canonical-reaction-changed-event-v2-compatible.avsc",
+      "negative": "integration-tests/schema-evolution-poc/src/test/resources/history/canonical-reaction-changed-event-v2-incompatible.avsc"
     },
     {
-      "topic": "engagement.reactions.v1.avro",
+      "topic": "engagement.reactions.v1",
       "record": "com.vellumhub.kafka.avro.engagement.ReactionBaselineEvent",
       "compatibility": "BACKWARD_TRANSITIVE",
       "versions": [
         {
           "label": "v1",
-          "file": "lib/kafka-avro-contracts/src/main/avro/ReactionBaselineEvent.avsc"
+          "file": "lib/kafka-contracts/src/main/avro/ReactionBaselineEvent.avsc"
         }
       ],
       "positive": "integration-tests/schema-evolution-poc/src/test/resources/history/reaction-baseline-event-v2-compatible.avsc",
       "negative": "integration-tests/schema-evolution-poc/src/test/resources/history/reaction-baseline-event-v2-incompatible.avsc"
     },
     {
-      "topic": "user-preference-events.avro",
+      "topic": "user-preference-events",
       "record": "com.vellumhub.kafka.avro.userpreference.UserPreferenceChangedEvent",
       "compatibility": "BACKWARD_TRANSITIVE",
       "versions": [
         {
           "label": "v1",
-          "file": "lib/kafka-avro-contracts/src/main/avro/UserPreferenceChangedEvent.avsc"
+          "file": "lib/kafka-contracts/src/main/avro/UserPreferenceChangedEvent.avsc"
         }
       ],
       "positive": "integration-tests/schema-evolution-poc/src/test/resources/history/user-preference-changed-event-v2-compatible.avsc",
