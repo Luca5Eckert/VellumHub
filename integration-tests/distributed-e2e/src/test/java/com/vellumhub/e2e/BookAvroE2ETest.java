@@ -63,12 +63,18 @@ class BookAvroE2ETest extends RecommendationE2ETestSupport {
         String registry = com.vellumhub.testing.distributed.avro.CanonicalWire.url();
         String broker = KAFKA.getBootstrapServers();
         try (var admin = AdminClient.create(Map.of("bootstrap.servers", broker))) {
-            // Explicit partitions and retention, rather than relying on broker auto-creation.
-            var known = admin.listTopics().names().get(15, TimeUnit.SECONDS);
-            if (!known.contains(KafkaTopics.BOOK_EVENTS)) {
-                admin.createTopics(List.of(new NewTopic(KafkaTopics.BOOK_EVENTS, 1, (short)1)
+            // An already-running listener may auto-create the topic concurrently.
+            try {
+                admin.createTopics(List.of(new NewTopic(KafkaTopics.BOOK_EVENTS, 1, (short) 1)
                         .configs(Map.of("retention.ms", "86400000")))).all().get(15, TimeUnit.SECONDS);
+            } catch (java.util.concurrent.ExecutionException failure) {
+                if (!(failure.getCause() instanceof org.apache.kafka.common.errors.TopicExistsException)) {
+                    throw failure;
+                }
             }
+            var description = admin.describeTopics(List.of(KafkaTopics.BOOK_EVENTS))
+                    .allTopicNames().get(15, TimeUnit.SECONDS).get(KafkaTopics.BOOK_EVENTS);
+            assertThat(description.partitions()).hasSize(1);
             try (var engagementApp = new SpringApplicationBuilder(EngagementServiceApplication.class)
                     .web(WebApplicationType.SERVLET).run(
                         "--spring.config.location=classpath:engagement/application.properties",
