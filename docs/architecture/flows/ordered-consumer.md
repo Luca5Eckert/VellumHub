@@ -9,7 +9,7 @@ related: [vh-kafka-quarantine, vh-book-outbox, vh-recommendation-feedback, vh-se
 
 # Sequence — ordered Kafka consumer with checkpoint and quarantine
 
-Engagement and Recommendation apply canonical facts (Book, ReadingProgress, Rating, Reaction) **per aggregate in revision order**. The projection change, the checkpoint and the processed-event record commit in one PostgreSQL transaction; the Kafka offset is committed only after that. Delivery is at-least-once, so duplicates are expected and absorbed.
+Engagement and Recommendation apply canonical facts (Book, ReadingProgress, Rating, Reaction, Preferences) **per aggregate in revision order**. The projection change, the checkpoint and the processed-event record commit in one PostgreSQL transaction; the Kafka offset is committed only after that. Delivery is at-least-once, so duplicates are expected and absorbed.
 
 ```mermaid
 sequenceDiagram

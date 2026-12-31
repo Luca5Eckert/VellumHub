@@ -164,8 +164,8 @@
       "limitations": [],
       "id": "AFF-CON-008",
       "status": "ENFORCED",
-      "assertion": "Kafka wire backward compatibility fixtures",
-      "scope": "Versioned supported fixtures only",
+      "assertion": "Avro record shape and nullable transition fields",
+      "scope": "Generated records and Java domain shapes. Registry CI validates BACKWARD_TRANSITIVE with Avro fixtures.",
       "command": "mvn -B -f lib/kafka-contracts/pom.xml test",
       "suites": [
         "*KafkaContractShapeFitnessTest",

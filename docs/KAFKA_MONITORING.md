@@ -106,12 +106,13 @@ The system uses the following Kafka topics for event-driven communication. ACLs 
 
 | Topic | Producer | Consumer | Purpose |
 |-------|----------|----------|---------|
-| `book-events` / `book-events` | Catalog Service (outbox) | Engagement, Recommendation | Canonical Book state (JSON default, Avro opt-in) |
-| `reading-progress-events` / `.avro` | Catalog Service (outbox) | Engagement, Recommendation | Canonical reading progress |
-| `engagement.ratings.v1` / `.avro` | Engagement Service (outbox) | Recommendation Service | Canonical rating facts |
-| `engagement.reactions.v1` / `.avro` | Engagement Service (outbox) | Recommendation Service | Canonical reaction facts |
+| `book-events` | Catalog Service (outbox) | Engagement, Recommendation | Canonical Book state |
+| `reading-progress-events` | Catalog Service (outbox) | Engagement, Recommendation | Canonical reading progress |
+| `engagement.ratings.v1` | Engagement Service (outbox) | Recommendation Service | Canonical rating facts |
+| `engagement.reactions.v1` | Engagement Service (outbox) | Recommendation Service | Canonical reaction facts |
+| `user-preference-events` | User Service (outbox) | Recommendation Service | Preference snapshot |
 
-The detailed rating payload semantics are documented in [Rating Lifecycle Kafka Contracts](RATING_EVENT_CONTRACTS.md).
+Check [Registry startup and backlog](KAFKA_STARTUP.md) when consumer lag rises. The detailed rating payload semantics are documented in [Rating Lifecycle Kafka Contracts](RATING_EVENT_CONTRACTS.md).
 
 ## Monitoring Best Practices
 

@@ -17,7 +17,6 @@ related:
   - vh-auth-identity-lifecycle
   - vh-ordered-consumer
   - vh-kafka-quarantine
-  - vh-event-wire-format
 ---
 
 # VellumHub — architecture at a glance
@@ -36,7 +35,6 @@ related:
 | Event delivery | [Book → Kafka](flows/book-outbox.md) · [Outbox states](states/outbox-delivery.md) | Local commit and delayed delivery |
 | Read models | [Feedback → ranking](flows/recommendation-feedback.md) | Autonomous Recommendation reads |
 | Ordered consumers | [Checkpoint and retry](flows/ordered-consumer.md) · [Quarantine states](states/kafka-quarantine.md) | Revision order, duplicates, DLT and replay |
-| Wire format | [JSON → Avro states](states/event-wire-format.md) | Per-stream cutover and rollback |
 | Cache | [Cache-aside](flows/catalog-cache.md) · [rollout states](states/cache-rollout.md) | Optional reads and staged invalidation |
 | Browse | [HTML explorer](architecture-explorer.html) | Diagrams rendered from these Markdown files |
 

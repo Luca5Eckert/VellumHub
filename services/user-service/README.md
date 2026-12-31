@@ -18,7 +18,7 @@ User is authoritative for profile data only. It is not authoritative for credent
 
 - Store profiles and preferences keyed by Auth's canonical user UUID.
 - Provision profiles idempotently through a private Auth-to-User call.
-- Publish `created-user-preference` for recommendation cold start.
+- Publish `user-preference-events` for recommendation cold start.
 - Verify Auth-issued access tokens; never sign one.
 
 ## Ownership and boundaries
@@ -57,7 +57,7 @@ The [profile-provisioning adapter](src/main/java/com/vellumhub/user_service/modu
 
 | Topic | Producer | Consumer |
 | --- | --- | --- |
-| `created-user-preference` | User preferences | Recommendation cold-start projection |
+| `user-preference-events` | User preferences | Recommendation cold-start projection |
 
 User verifies signed Auth access tokens using the Auth JWKS and enforces per-user ownership plus scopes/roles. It contains no active `auth` module that signs tokens and does not store credentials in User PostgreSQL.
 
@@ -115,7 +115,7 @@ Auth is the only issuer. This service validates RS256 `at+jwt` access tokens loc
 - **Profile ownership:** `GET /users/me` resolves the JWT `sub`; `GET /users/{id}` returns private data only to that subject and a generic 404 otherwise; `GET /users` requires ADMIN and `user:read`.
 - **Provisioning:** `POST /internal/identity/profiles` (enabled by `VELLUM_IDENTITY_PROVISIONING_ENABLED=true`) accepts only Auth with a 32+ character `VELLUM_INTERNAL_PROVISION_KEY` on the internal network; the Gateway denies the path. 201 creates, 204 is an exact replay, 409 is a collision ([identity states](../../docs/architecture/states/auth-identity-lifecycle.md)).
 - **No credentials here:** login, passwords, Google bindings and signing keys belong to Auth; User Flyway V4 removed the former credential tables.
-- **Kafka identity:** `user_service` produces `created-user-preference` only ([Kafka identities](../../docs/KAFKA_SERVICE_IDENTITIES.md)).
+- **Kafka identity:** `user_service` produces `user-preference-events` only ([Kafka identities](../../docs/KAFKA_SERVICE_IDENTITIES.md)).
 
 ### Preferências de gênero
 
@@ -131,6 +131,6 @@ A identidade vem do `sub` autenticado. O Catalog mantém a taxonomia padrão
 em um contrato compartilhado com o User para evitar divergência e chamadas
 síncronas entre os serviços. Cada substituição grava a próxima revisão e
 um snapshot no outbox dentro da mesma transação do PostgreSQL. O relay usa
-`created-user-preference` com a chave do usuário, remove o registro após o
+`user-preference-events` com a chave do usuário, remove o registro após o
 ACK do Kafka e tenta novamente em caso de falha, respeitando a ordem de
-revisão por usuário. A entrega permanece ao menos uma vez. O formato JSON fica ativo por padrão. Em Avro, a revisão do novo stream inicia em zero por usuário. Consulte o [procedimento de migração](../../docs/FRESH_AVRO_INSTALLATION.md#preferências-no-kafka).
+revisão por usuário. A entrega permanece ao menos uma vez. A revisão começa em zero por usuário. Consulte o [guia de inicialização](../../docs/KAFKA_STARTUP.md).

@@ -93,7 +93,7 @@ Produced topics:
 
 Rating creation carries stars at revision zero. Updates preserve both the previous and resulting values. All changes carry an event ID, aggregate ID, occurrence time and revision.
 
-`engagement.reactions.v1` carries `eventId`, `occurredAt`, `reactionId`, `userId`, `bookId`, `oldTypeReaction`, and `newTypeReaction`. Creation uses `oldTypeReaction = null`; updates preserve both sides of the transition, including same-value updates for auditability. The legacy `typeReaction` field remains temporarily as a compatibility alias for the resulting state.
+`engagement.reactions.v1` carries `eventId`, `occurredAt`, `reactionId`, `userId`, `bookId`, `oldTypeReaction`, and `newTypeReaction`. Creation uses `oldTypeReaction = null`; updates preserve both sides of the transition, including same-value updates for auditability.
 
 For field-level semantics and examples, see [Rating Lifecycle Kafka Contracts](../../docs/RATING_EVENT_CONTRACTS.md) and [Reaction Lifecycle Kafka Contracts](../../docs/REACTION_EVENT_CONTRACTS.md).
 

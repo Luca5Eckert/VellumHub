@@ -13,7 +13,7 @@ flowchart TD
   B --> F[POM and Compose checks]
   C --> G[PostgreSQL outbox rollback and fencing]
   C --> H[Kafka delivery + idempotent consumers]
-  C --> I[Contract JSON fixtures and schema shape]
+  C --> I[Avro schema shape and compatibility]
   D & E & F & G & H & I --> J[CI evidence by commit SHA]
 ```
 
@@ -90,7 +90,7 @@ Remaining proof obligations include exhaustive consumer/stream coverage, Kafka b
 
 ### AFF-CON-008
 
-The `lib/kafka-contracts` test suite now checks a frozen field/type baseline for the canonical Book, Rating, Reaction and ReadingProgress records and reads four versioned JSON payloads including a legacy Reaction fixture. Existing service integration tests prove Kafka `__TypeId__` headers. Compatibility outside explicitly captured fixture versions is not proven.
+The contract tests validate domain record shapes and generated Avro fields. The [Registry gate](SCHEMA_REGISTRY_OPERATIONS.md) exercises compatible and incompatible v2 readers against the nine approved subjects.
 
 ## Canonical stream failure coverage matrix (AFF-02)
 
@@ -100,7 +100,7 @@ The `lib/kafka-contracts` test suite now checks a frozen field/type baseline for
 | Kafka publish and recovery | Catalog Kafka outbox replay and injected timeout | Producer retry not individually established by this suite | Engagement publisher retry with PostgreSQL, Kafka failure unverified | Engagement publisher retry with PostgreSQL, Kafka failure unverified |
 | Consumer idempotency | Recommendation Book duplicate + checkpoint | Recommendation duplicate + checkpoint | Recommendation Kafka re-delivery + profile | Existing processor tests; repeat delivery scenario pending |
 | Out-of-order revision | Recommendation PostgreSQL gap | Recommendation PostgreSQL gap | Recommendation PostgreSQL gap and subsequent catchup | Recommendation PostgreSQL gap |
-| Wire backward compatibility | Book fixture | ReadingProgress fixture | Rating fixture | Reaction legacy fixture |
+| Wire backward compatibility | Book v2 | ReadingProgress v2 | Rating v2 | Reaction v2 |
 
 **Interpretation**: a test against one type is not evidence of coverage for all streams. Existing E2E Catalog producer -> Recommendation projection proves one full pipeline, not an all-stream guarantee. Kafka ACK after database commit can be ambiguous and physical duplicates remain valid under at-least-once delivery. For each future stream, add test evidence before changing this matrix. The Reaction/Ratings revision-gap tests use real PostgreSQL in the Recommendation distributed harness.
 
@@ -119,14 +119,7 @@ The `lib/kafka-contracts` test suite now checks a frozen field/type baseline for
   BookProgress, Rating and Reaction, including a forced checkpoint failure after a
   Rating profile update and subsequent retry.
 - **EVT-007:** Per-stream revision gap checks for Book, BookProgress, Rating and Reaction.
-- **CON-008:** Frozen JSON fixtures and schema tests in Kafka contracts; actual Kafka
-  type-header verification in distributed service tests.
-
-Evidence is bounded to **tested code paths**. The older legacy Reaction topic
-does not have stable event IDs or revisions and cannot be made canonically
-idempotent without a migration. Universal DLT replay and deployment-specific
-network policies are independent concerns and are **not** asserted by these
-fitness functions. See `docs/REACTION_EVENT_CONTRACTS.md` and `docs/KAFKA_RECOVERY_RUNBOOK.md`.
+- **CON-008** checks record shape locally. Registry tests cover compatibility and persistent schema IDs. See the [contract manifest](../infra/schema-registry/contracts.json) for Preferences and each other stream.
 
 All CI claims must cite the exact run and commit. Passing earlier commits does
 not validate the latest branch HEAD.

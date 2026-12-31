@@ -5,7 +5,7 @@
 
 [![Java](https://img.shields.io/badge/Java-21-orange)](https://openjdk.org/)
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.0.x-green)](https://spring.io/projects/spring-boot)
-[![Kafka](https://img.shields.io/badge/Kafka-JSON%20%2B%20Avro-black)](https://kafka.apache.org/)
+[![Kafka](https://img.shields.io/badge/Kafka-Avro-black)](https://kafka.apache.org/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15%20%2F%2016-blue)](https://www.postgresql.org/)
 [![pgvector](https://img.shields.io/badge/pgvector-HNSW%20cosine-blue)](https://github.com/pgvector/pgvector)
 [![Kubernetes](https://img.shields.io/badge/Kubernetes-Kustomize%20%2B%20Argo%20CD-326CE5)](https://kubernetes.io/)
@@ -28,7 +28,7 @@ Users register, pick genres, discover books, build shared lists, track reading, 
 | Recommendation read latency after convergence (p95) | **15.98–19.86 ms** |
 | Ranking quality, 70/30 semantic + popularity (nDCG@10, offline) | **0.599** vs **0.066** popularity-only |
 
-The freshness run follows a `CreatedRatingEvent` from Kafka through the consumer, `user_profiles` and pgvector ranking until an authenticated `GET /recommendations` sees the expected book at rank #1. All numbers are controlled CI/Testcontainers and offline-evaluation evidence, not production SLAs; reproduce them with the [distributed benchmark](services/recommendation-service/benchmark/README.md) and the [offline evaluation](services/recommendation-service/evaluation/README.md).
+The freshness run follows a `RatingCreatedEvent` from Kafka through the consumer, `user_profiles` and pgvector ranking until an authenticated `GET /recommendations` sees the expected book at rank #1. All numbers are controlled CI/Testcontainers and offline-evaluation evidence, not production SLAs; reproduce them with the [distributed benchmark](services/recommendation-service/benchmark/README.md) and the [offline evaluation](services/recommendation-service/evaluation/README.md).
 
 ## How it works
 
@@ -74,7 +74,7 @@ Every flow above is a code-backed diagram: browse them in the [architecture inde
 
 - **Reliability proven at real boundaries.** Testcontainers suites with real Kafka, PostgreSQL/pgvector and Schema Registry cover duplicate delivery, rollback, revision gaps, DLT quarantine and outbox fencing ([distributed testing](docs/DISTRIBUTED_TESTING.md)).
 - **Architecture as executable rules.** ArchUnit (layering, module cycles), Maven Enforcer (service isolation), database-ownership and recovery-parity checks, with negative fixtures proving the rules can fail ([fitness functions](docs/ARCHITECTURE_FITNESS_FUNCTIONS.md)).
-- **Contracts that evolve safely.** JSON and Avro contract libraries, Apicurio Registry with `BACKWARD_TRANSITIVE` subjects and no auto-registration, and a per-stream JSON → Avro cutover with rollback ([wire format states](docs/architecture/states/event-wire-format.md) · [schema evolution tests](docs/SCHEMA_EVOLUTION_TESTS.md)).
+- **Schema evolution.** [Avro schemas](lib/kafka-contracts/src/main/avro) live alongside mappers and decoders. Apicurio enforces `BACKWARD_TRANSITIVE` per subject. Application serializers have auto-registration disabled.
 - **Security in depth.** Least-privilege Kafka principals and ACLs per service, OAuth scopes and roles per endpoint, ownership checks that answer 404 for hidden resources, and error bodies tested to never leak SQL, parser or user data ([scopes](docs/SECURITY_SCOPES_RBAC.md) · [Kafka identities](docs/KAFKA_SERVICE_IDENTITIES.md)).
 - **Delivery you can audit.** Images are built and scanned once (Trivy, SBOM), the same bytes run a Kind cluster with OAuth and business journeys, and only then are published ([CI/CD](docs/CI_CD.md)).
 - **Observable by default.** Prometheus, Loki, Tempo and Grafana with dashboards and alerts linked to runbooks ([observability](docs/OBSERVABILITY.md) · [runbooks](docs/OBSERVABILITY_RUNBOOKS.md)).
@@ -105,7 +105,7 @@ docker compose up -d --build
 | Kafka UI | `http://localhost:8090` |
 | Grafana (with `--profile observability`) | `http://localhost:3002` |
 
-Tokens come from Auth through a PKCE client; the default read workflow needs `user:read catalog:read engagement:read recommendation:read`. A contract-generated [Postman collection](postman/README.md) and `bash infra/scripts/security/run_oidc_lote2_e2e.sh` (a disposable end-to-end login exercise) help you try it. The [web client](frontend/README.md) uses the Gateway for onboarding, recommendations and reading actions. Layout and overlays: [infrastructure](docs/INFRASTRUCTURE_LAYOUT.md) · empty environment straight on Avro: [fresh Avro installation](docs/FRESH_AVRO_INSTALLATION.md).
+Tokens come from Auth through a PKCE client; the default read workflow needs `user:read catalog:read engagement:read recommendation:read`. A contract-generated [Postman collection](postman/README.md) and `bash infra/scripts/security/run_oidc_lote2_e2e.sh` (a disposable end-to-end login exercise) help you try it. The [web client](frontend/README.md) uses the Gateway for onboarding, recommendations and reading actions. Layout and overlays: [infrastructure](docs/INFRASTRUCTURE_LAYOUT.md) · [Kafka and Registry startup](docs/KAFKA_STARTUP.md).
 
 ## Verify it
 
@@ -119,11 +119,11 @@ Pull requests also run distributed E2E, architecture fitness, contract and Postm
 
 ## Honest limits
 
-- **Eventual consistency is the price of read autonomy.** A rating takes up to ~0.75 s (p95, measured) to reach the ranking.
+- **Eventual consistency is the price of read autonomy.** A rating takes up to `0.75 s (p95, measured) to reach the ranking.
 - **The ranking weight is a tuning target.** On the synthetic offline set a semantic-only ablation scores 1.000 nDCG@10, so the 70/30 popularity weight is a documented heuristic, not an optimum.
 - **Caches are opt-in.** Redis response caches help hot reads (Catalog warm, 32 concurrent: p95 44.89 → 10.35 ms) but slow cold ones (8 concurrent: 8.10 → 13.41 ms), so they stay off by default ([Catalog cache](docs/CATALOG_REDIS_CACHE.md) · [Recommendation cache](docs/RECOMMENDATION_REDIS_CACHE.md)).
 - **No production deployment is claimed.** CI, Kind and benchmarks prove repository behaviour; live Google federation, managed Kafka/PostgreSQL and production SLAs need their own evidence.
-- **At-least-once, not exactly-once.** Effects are idempotent on the canonical streams; legacy topics remain until their cutover.
+- **At-least-once delivery.** A crash after Kafka acknowledgement can cause redelivery. Consumers use durable revision checkpoints. Exhausted retries pause the affected partition until [recovery](docs/KAFKA_RECOVERY_RUNBOOK.md).
 
 ## Documentation
 

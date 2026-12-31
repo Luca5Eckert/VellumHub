@@ -18,15 +18,13 @@ publishing still requires topic-specific `Write`.
 
 | Broker identity | Publishes | Subscribes | Consumer groups |
 | --- | --- | --- | --- |
-| `catalog_service` | `book-events`, `book-events`, `reading-progress-events`, `reading-progress-events` | none | none |
-| `user_service` | `created-user-preference`, `user-preference-events` | none | none |
-| `engagement_service` | `engagement.ratings.v1`, `engagement.reactions.v1` and corresponding Avro topics and own ordered DLT | `book-events`, `book-events`, `reading-progress-events`, `reading-progress-events` and own DLT | `engagement-service`, `engagement-service-dlt-group`, Book and progress Avro groups |
-| `recommendation_service` | only retry and DLT transport | Book/Progress/Engagement streams and user preferences | `recommendation-service`, `recommendation-group`, `recommendation_service_group`, `recommendation-service-dlt-group`, five Avro groups and `recommendation_service_group-retry*` |
+| `catalog_service` | Book, progress | none | none |
+| `user_service` | `user-preference-events` | none | none |
+| `engagement_service` | ratings, reactions and own DLT | Book, progress and own DLT | two stream groups and own DLT group |
+| `recommendation_service` | own DLT | five streams and own DLT | five stream groups and own DLT group |
 
-Publishers are responsible only for their emitted topic families. Consumers may
-`Read`/`Describe` their sources. Spring RetryTopic owns its own
-`<source>-retry*` namespace and `<source>-dlt` topic; the ACL script
-restricts their `Create`/`Write` permissions to the matching source family.
+Use the [literal inventory](../infra/kafka/acl-policy.json) for exact names. Provisioning adds grants. Reconcile obsolete grants separately on reused brokers and rerun the probe on a disposable broker.
+
 Ordered DLTs have an exact `<source>.<service>-dlt` grant, preserving the
 [quarantine contract](architecture/states/kafka-quarantine.md).
 
@@ -79,7 +77,7 @@ The unauthenticated Kafka UI is not started in the secure overlay.
 
 The generated property file is loaded through Spring `SPRING_CONFIG_IMPORT`
 and inherited by **all** producers: User custom template, ordinary outbox,
-legacy retry template and ordered DLT producer. Never use a bare ad-hoc
+and ordered DLT producer. Never use a bare ad-hoc
 `DefaultKafkaProducerFactory` with only `bootstrap.servers` in a secure mode.
 
 ### Kubernetes / production
