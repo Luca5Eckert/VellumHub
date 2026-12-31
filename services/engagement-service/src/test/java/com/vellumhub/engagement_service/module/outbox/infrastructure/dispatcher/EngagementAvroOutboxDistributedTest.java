@@ -44,7 +44,7 @@ class EngagementAvroOutboxDistributedTest extends KafkaIntegrationTestSupport {
 
     @Test void sameTopicStrategyKeepsTypesDistinctAndNeverAutoRegisters() throws Exception {
         var ds=new DriverManagerDataSource(DB.getJdbcUrl(),DB.getUsername(),DB.getPassword());
-        Flyway.configure().dataSource(ds).locations("classpath:db/migration").load().migrate();
+        Flyway.configure().dataSource(ds).locations("classpath:db/migration").target("13").load().migrate();
         var jdbc=new JdbcTemplate(ds);
         String registry="http://"+REGISTRY.getHost()+":"+REGISTRY.getMappedPort(8080)+"/apis/ccompat/v7";
         int ratingSchema=register(registry, "RatingCreatedEvent",KafkaTopics.ENGAGEMENT_RATINGS);
@@ -58,6 +58,18 @@ class EngagementAvroOutboxDistributedTest extends KafkaIntegrationTestSupport {
                 "RatingCreatedEvent",KafkaTopics.ENGAGEMENT_RATINGS,user.toString(),rating,1));
         writer.append(new OutboxMessage(reaction.eventId(),"REACTION",reaction.reactionId().toString(),0L,
                 "ReactionChangedEvent",KafkaTopics.ENGAGEMENT_REACTIONS,user.toString(),reaction,1));
+        // Reproduce a pending pre-upgrade snapshot with its old route and redundant alias.
+        jdbc.update("""
+                UPDATE outbox_events
+                   SET topic = topic || '.avro', wire_format = 'AVRO',
+                       payload = payload || jsonb_build_object('typeReaction', payload->'newTypeReaction')
+                 WHERE event_id = ?
+                """, reaction.eventId());
+        Flyway.configure().dataSource(ds).locations("classpath:db/migration").load().migrate();
+        assertThat(jdbc.queryForObject("""
+                SELECT count(*) FROM information_schema.columns
+                WHERE table_schema='public' AND table_name='outbox_events' AND column_name='wire_format'
+                """, Integer.class)).isZero();
         var config=new HashMap<String,Object>();
         config.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG,KAFKA.getBootstrapServers());
         config.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG,StringSerializer.class);

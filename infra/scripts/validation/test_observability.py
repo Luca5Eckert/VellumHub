@@ -48,3 +48,20 @@ class ObservabilityTest(unittest.TestCase):
             probe.verify()
         probe.verify()
         self.assertEqual(2, read.call_count)
+
+    @patch.dict("os.environ", {"OBS_BOOK_EVENT_ID": "expected"})
+    @patch.object(obs.BookProbe, "counter", return_value=11)
+    @patch.object(obs, "evidence", return_value=[
+        '{"message":"eventId=other,","trace_id":"0123456789abcdef0123456789abcdef"}'])
+    @patch.object(obs, "read_json")
+    def test_unrelated_projection_cannot_satisfy_book_probe(self, read, *_):
+        probe = obs.BookProbe()
+        probe.baseline = 10
+        probe.start = 1
+        with self.assertRaisesRegex(obs.CheckFailed, "trace"):
+            probe.verify()
+        read.assert_not_called()
+
+    def test_empty_trace_is_not_evidence(self):
+        self.assertFalse(obs.has_spans({"batches": [{"scopeSpans": [{"spans": []}]}]}))
+        self.assertTrue(obs.has_spans({"resourceSpans": [{"scopeSpans": [{"spans": [{"name": "consume"}]}]}]}))

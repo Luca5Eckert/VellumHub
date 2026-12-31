@@ -69,6 +69,6 @@ sequenceDiagram
 
 ## Upgrade and recovery
 
-Stop old writers and drain pending preferences without a stream revision before migration. Apply incremental Flyway migrations. Catalog and Engagement preserve JSONB and `payload_schema_version` while removing transport routing. User rejects an unversioned pending row. Reconcile historical projections before accepting traffic. For rollback, stop new writers and restore consistent snapshots with the previous images. Never delete volumes as a startup step.
+Stop old writers and drain pending preferences without a stream revision before migration. Apply incremental Flyway migrations. Catalog and Engagement preserve JSONB and `payload_schema_version` while removing transport routing. User rejects an unversioned pending row. Engagement removes a redundant reaction alias only when it agrees with the canonical value. Conflicting pending rows stop the migration. Reconcile historical projections before accepting traffic. For rollback, stop new writers and restore consistent snapshots with the previous images. Never delete volumes as a startup step.
 
 During a Registry outage cached IDs can continue working. Cold lookups must fail. Inspect pending counts, oldest age, attempts and consumer lag, restore the original Registry database and verify IDs before resuming. Reconcile event IDs and checkpoints after retry. Use [ordered recovery](KAFKA_RECOVERY_RUNBOOK.md) for blocked partitions and [broker ACLs](KAFKA_SERVICE_IDENTITIES.md) for access failures.
