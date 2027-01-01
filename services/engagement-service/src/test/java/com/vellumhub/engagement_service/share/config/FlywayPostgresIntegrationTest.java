@@ -159,6 +159,21 @@ class FlywayPostgresIntegrationTest {
     }
 
     @Test
+    @Order(8)
+    void ratingUpgradePreservesUnlinkedLegacyReviews(@Autowired JdbcTemplate jdbc) {
+        var migrations = Flyway.configure()
+                .dataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())
+                .schemas("rating_upgrade").defaultSchema("rating_upgrade");
+        migrations.target("15").load().migrate();
+        jdbc.update("INSERT INTO rating_upgrade.rating(user_id, book_id, stars, review) VALUES (?,?,4,'legacy')",
+                UUID.randomUUID(),UUID.randomUUID());
+        migrations.target("16").load().migrate();
+        assertThat(jdbc.queryForObject("""
+                SELECT review FROM rating_upgrade.rating WHERE stars=4 AND reading_id IS NULL
+                """, String.class)).isEqualTo("legacy");
+    }
+
+    @Test
     @Order(99)
     void refusesToStartWhenTheMigratedSchemaBecomesIncompatible(@Autowired JdbcTemplate jdbcTemplate) {
         jdbcTemplate.execute("alter table rating drop column stars");
