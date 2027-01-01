@@ -12,6 +12,8 @@ import org.springframework.web.server.ResponseStatusException;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.UUID;
+import java.util.Arrays;
+import java.util.List;
 
 @Component
 public class CatalogReadingAccess {
@@ -45,5 +47,29 @@ public class CatalogReadingAccess {
         throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Catalog is unavailable");
     }
 
+    public List<UUID> ownedHistory(UUID bookId, UUID readingId, String accessToken) {
+        try {
+            var readings = catalog.get().uri("/book-progress/{bookId}/readings", bookId)
+                    .headers(headers -> headers.setBearerAuth(accessToken))
+                    .retrieve().body(ReadingRef[].class);
+            if (readings != null) {
+                var ids = Arrays.stream(readings).map(ReadingRef::id).toList();
+                if (!ids.contains(readingId)) {
+                    throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Reading not found");
+                }
+                return ids;
+            }
+        } catch (RestClientResponseException response) {
+            if (response.getStatusCode().value() == 404 || response.getStatusCode().value() == 403) {
+                throw new ResponseStatusException(response.getStatusCode(), "Reading unavailable");
+            }
+        } catch (RestClientException unavailable) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Catalog unavailable");
+        }
+        throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Catalog unavailable");
+    }
+
+    @com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)
+    private record ReadingRef(UUID id) {}
     private record ReadingBook(int pageCount) {}
 }

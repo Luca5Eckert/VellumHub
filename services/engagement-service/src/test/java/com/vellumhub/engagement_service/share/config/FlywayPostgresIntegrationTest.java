@@ -23,6 +23,8 @@ import java.time.Instant;
 import com.vellumhub.engagement_service.module.reaction.domain.model.Reaction;
 import java.time.OffsetDateTime;
 import java.util.Map;
+import com.vellumhub.engagement_service.module.rating.application.ReadingRatings;
+import com.vellumhub.engagement_service.module.rating.application.ReadingRatings.Review;
 import com.vellumhub.engagement_service.module.reading_diary.application.ReadingDiary;
 import com.vellumhub.engagement_service.module.reading_diary.infrastructure.ReadingDiaryStore;
 
@@ -126,6 +128,33 @@ class FlywayPostgresIntegrationTest {
         assertThat(store.entries(owner, reading, null, 10)).isEmpty();
         assertThat(store.entries(owner, otherReading, null, 10)).hasSize(1);
         assertThatThrownBy(() -> store.create(owner, reading, note))
+                .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
+    }
+
+    @Test
+    @Order(7)
+    void rereadingKeepsIndependentReviewsAndASingleOrderedRatingStream(
+            @Autowired ReadingRatings ratings, @Autowired JdbcTemplate jdbc) {
+        var book = UUID.randomUUID();
+        var user = UUID.randomUUID();
+        var first = UUID.randomUUID();
+        var second = UUID.randomUUID();
+        var history = java.util.List.of(second, first);
+        jdbc.update("INSERT INTO book_snapshot(book_id) VALUES (?)",book);
+        ratings.save(user,book,first,history,new Review(3,"first"));
+        ratings.save(user,book,second,history,new Review(5,"second"));
+        ratings.save(user,book,first,history,new Review(2,"revised"));
+        ratings.save(user,book,second,history,new Review(5,"second"));
+        assertThat(ratings.find(user,book,first)).contains(new Review(2,"revised"));
+        assertThat(ratings.find(user,book,second)).contains(new Review(5,"second"));
+        assertThat(ratings.find(UUID.randomUUID(),book,first)).isEmpty();
+        assertThat(jdbc.queryForObject("SELECT stars FROM rating WHERE user_id=? AND book_id=?",
+                Integer.class,user,book)).isEqualTo(5);
+        assertThat(jdbc.queryForList("""
+                SELECT event_type FROM outbox_events WHERE aggregate_type='RATING' AND message_key=?
+                ORDER BY aggregate_version
+                """,String.class,user.toString())).containsExactly("RatingCreatedEvent","RatingUpdatedEvent");
+        assertThatThrownBy(() -> ratings.save(user,book,UUID.randomUUID(),history,new Review(5,"wrong")))
                 .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
     }
 

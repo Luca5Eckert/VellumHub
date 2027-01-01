@@ -237,3 +237,18 @@ em ordem alfabética do último snapshot Avro recebe as páginas para evitar dup
 Livros anteriores à migração sem atualização aparecem em Sem gênero. Para medir atraso, compare
 o instante de emissão com a primeira resposta contendo a revisão projetada em ambiente isolado.
 Nenhuma garantia de latência foi medida aqui. Reverter o binário mantém a migração aditiva V15.
+
+### Avaliação por leitura
+
+Use GET ou PUT em `/readings/{readingId}/rating?bookId={bookId}` com o escopo correspondente
+de Engagement e `catalog:personal:read`. O Catalog confirma a propriedade e ordena as leituras
+antes da transação. GET retorna 204 se ainda não houver nota. PUT substitui estrelas (0 a 5)
+e resenha (até 1000 caracteres). A leitura mais recente avaliada determina a nota pública do livro.
+O histórico de releituras é privado. A remoção de uma leitura desfaz o vínculo e conserva a nota
+do livro como independente. Excluir a avaliação do livro remove seu histórico de avaliações.
+
+A V16 preserva notas anteriores sem inferir uma leitura. O identificador e a versão da avaliação
+do livro continuam sendo a única fonte de eventos de preferência. Editar uma leitura anterior
+não publica outra preferência. Pausa e abandono mantêm peso zero em Recommendation.
+Uma falha ao consultar o Catalog impede a escrita. Em rollback, reverter a aplicação e manter
+a tabela e a coluna opcionais até reconciliar o histórico.

@@ -2881,6 +2881,99 @@
               "response": []
             }
           ]
+        },
+        {
+          "name": "Reading Ratings",
+          "item": [
+            {
+              "name": "Read a personal reading rating",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gatewayUrl}}/api/v1/engagement/readings/{{readingId}}/rating?bookId={{bookId}}",
+                  "host": [
+                    "{{gatewayUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "engagement",
+                    "readings",
+                    "{{readingId}}",
+                    "rating"
+                  ],
+                  "query": [
+                    {
+                      "key": "bookId",
+                      "value": "{{bookId}}",
+                      "disabled": false,
+                      "description": ""
+                    }
+                  ]
+                },
+                "description": "Read a personal reading rating\n\nGenerated from `/docs/engagement/v3/api-docs`. Operation ID: `readingRating`."
+              },
+              "response": []
+            },
+            {
+              "name": "Save a personal reading rating",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gatewayUrl}}/api/v1/engagement/readings/{{readingId}}/rating?bookId={{bookId}}",
+                  "host": [
+                    "{{gatewayUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "engagement",
+                    "readings",
+                    "{{readingId}}",
+                    "rating"
+                  ],
+                  "query": [
+                    {
+                      "key": "bookId",
+                      "value": "{{bookId}}",
+                      "disabled": false,
+                      "description": ""
+                    }
+                  ]
+                },
+                "description": "Save a personal reading rating\n\nGenerated from `/docs/engagement/v3/api-docs`. Operation ID: `saveReadingRating`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"stars\": 0,\n  \"review\": \"string\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
         }
       ]
     },
