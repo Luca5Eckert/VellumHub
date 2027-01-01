@@ -1,3 +1,4 @@
+import { ReviewField } from './Fields'
 import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowLeft, BookOpen, Bookmark, CalendarDays, Star } from 'lucide-react'
 import { type api, type Book, type BookList, type BookReading, type Reading, errorMessage } from './api'
@@ -22,6 +23,7 @@ interface Props {
 export function BookDetail({ book, client, userId, onReading, onBack }: Props) {
   const [dialog, setDialog] = useState<'rating' | 'progress' | 'lists' | 'target' | 'delete'>()
   const [lists, setLists] = useState<BookList[]>([])
+  const [ratedReading, setRatedReading] = useState<BookReading>()
   const [stars, setStars] = useState(5)
   const [review, setReview] = useState('')
   const [page, setPage] = useState(0)
@@ -65,6 +67,23 @@ export function BookDetail({ book, client, userId, onReading, onBack }: Props) {
     setError('')
     setStatus('')
     setDialog(next)
+  }
+
+  async function openRating(reading?: BookReading) {
+    setPending(true)
+    setError('')
+    setStatus('')
+    try {
+      const saved = reading ? await client.readingReview(book.id, reading.id) : undefined
+      setRatedReading(reading)
+      setStars(saved?.stars ?? 5)
+      setReview(saved?.review ?? '')
+      open('rating')
+    } catch (cause) {
+      setError(errorMessage(cause))
+    } finally {
+      setPending(false)
+    }
   }
 
   async function run(action: () => Promise<void>, success: string) {
@@ -142,7 +161,7 @@ export function BookDetail({ book, client, userId, onReading, onBack }: Props) {
               setTargetDate(current.targetEndDate ?? '')
               open('target')
             }}>Meta de término</Button>}
-            <Button variant="secondary" onClick={() => open('rating')}><Star size={17} aria-hidden /> Avaliar livro</Button>
+            <Button variant="secondary" disabled={pending || !history} onClick={() => void openRating(history?.[0])}><Star size={17} aria-hidden /> Avaliar livro</Button>
           </div>
           {!!history?.length && <ol className="plain-list" aria-label="Histórico de leituras">
             {history.map(item => <li key={item.id}>
@@ -150,6 +169,9 @@ export function BookDetail({ book, client, userId, onReading, onBack }: Props) {
               {item.startedAt && <> · <time dateTime={item.startedAt}>
                 {new Date(item.startedAt).toLocaleDateString('pt-BR')}
               </time></>}
+              {' '}<button type="button" className="text-button" disabled={pending}
+                aria-label={`Avaliar ${item.readingNumber}ª leitura`}
+                onClick={() => void openRating(item)}>Avaliar</button>
               {' '}<button type="button" className="text-button" disabled={pending}
                 aria-label={`Excluir ${item.readingNumber}ª leitura`}
                 onClick={() => { setToDelete(item); open('delete') }}>Excluir leitura</button>
@@ -190,8 +212,11 @@ export function BookDetail({ book, client, userId, onReading, onBack }: Props) {
       </>}
       {dialog === 'rating' && <form onSubmit={event => {
         event.preventDefault()
-        void run(() => client.rate(book.id, stars, review.trim()), 'Avaliação enviada.')
+        void run(() => ratedReading
+          ? client.saveReview(book.id, ratedReading.id, stars, review.trim())
+          : client.rate(book.id, stars, review.trim()), 'Avaliação enviada.')
       }}>
+        {ratedReading && <p className="muted">{ratedReading.readingNumber}ª leitura · {readingLabels[ratedReading.status]}</p>}
         <fieldset className="rating">
           <legend className="sr-only">Estrelas</legend>
           {ratingLabels.map((label, index) => <label key={label} className="star">
@@ -201,10 +226,7 @@ export function BookDetail({ book, client, userId, onReading, onBack }: Props) {
           </label>)}
         </fieldset>
         <p className="rating-caption">{stars} de 5 · {ratingLabels[stars - 1]}</p>
-        <label className="field">Resenha (opcional)
-          <textarea maxLength={1000} placeholder="O que você achou do livro?" value={review} onChange={event => setReview(event.target.value)} />
-          <span className="field-note">{review.length}/1000</span>
-        </label>
+        <ReviewField value={review} onChange={setReview} />
         <div className="dialog-actions">
           <button type="button" className="text-button" disabled={pending} onClick={() => setDialog(undefined)}>Cancelar</button>
           <Button type="submit" disabled={pending}>Salvar avaliação</Button>

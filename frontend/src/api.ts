@@ -3,6 +3,16 @@ import type { paths as PreferencePaths } from './preferences.generated'
 
 const gateway = import.meta.env.VITE_GATEWAY_URL ?? 'http://127.0.0.1:8080'
 
+export interface Stats {
+  pages: number
+  change: number
+  completedBooks: number
+  readingDays: number
+  streak: number
+  series: { date: string, pages: number }[]
+  genres: { name: string, pages: number }[]
+}
+
 export interface Book {
   id: string
   title: string
@@ -71,6 +81,8 @@ export function api(token: string) {
       : undefined) as T
   }
 
+  const reviewPath = (bookId: string, readingId: string) =>
+    `/engagement/readings/${encodeURIComponent(readingId)}/rating?${new URLSearchParams({ bookId })}`
   const readingsPath = (bookId: string) => `/catalog/book-progress/${encodeURIComponent(bookId)}/readings`
   const readingPath = (bookId: string, readingId: string) => `${readingsPath(bookId)}/${encodeURIComponent(readingId)}`
 
@@ -91,6 +103,12 @@ export function api(token: string) {
       request<void>(`/catalog/book-list/${encodeURIComponent(listId)}/books/${encodeURIComponent(bookId)}`, 'POST'),
     rate: (id: string, stars: number, review: string) =>
       request<void>('/engagement/rating', 'POST', { bookId: id, stars, ...(review && { review }) }),
+    readingReview: (book: string, reading: string) =>
+      request<{ stars: number, review: string | null } | undefined>(reviewPath(book, reading)),
+    saveReview: (book: string, reading: string, stars: number, review: string) =>
+      request<void>(reviewPath(book, reading), 'PUT', { stars, review }),
+    stats: (period: 'month' | 'year', date: string, tz: string) =>
+      request<Stats>(`/engagement/me/reading-stats?${new URLSearchParams({ period, date, tz })}`),
     deleteReading: (bookId: string, readingId: string) => request<void>(readingPath(bookId, readingId), 'DELETE'),
     bookReadings: (bookId: string) => request<BookReading[]>(readingsPath(bookId)),
     startReading: (bookId: string, startedAt?: string) =>
