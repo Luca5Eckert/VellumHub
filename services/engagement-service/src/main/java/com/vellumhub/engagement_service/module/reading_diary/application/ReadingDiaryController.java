@@ -57,7 +57,7 @@ public class ReadingDiaryController {
         return new Entries(entries.subList(0, limit), encode(new Cursor(last.readAt(), last.id())));
     }
 
-    private static void validateLimit(int limit) {
+    static void validateLimit(int limit) {
         if (limit < 1 || limit > 100) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Limit must be between 1 and 100");
         }
@@ -113,12 +113,12 @@ public class ReadingDiaryController {
         return new ResponseStatusException(HttpStatus.NOT_FOUND, "Note not found");
     }
 
-    private static String encode(Cursor cursor) {
+    static String encode(Cursor cursor) {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(
                 (cursor.time() + "," + cursor.id()).getBytes(StandardCharsets.UTF_8));
     }
 
-    private static Cursor decode(String value) {
+    static Cursor decode(String value) {
         if (value == null) {
             return null;
         }

@@ -2756,6 +2756,131 @@
               "response": []
             }
           ]
+        },
+        {
+          "name": "Reading Insights",
+          "item": [
+            {
+              "name": "List private reading activity",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gatewayUrl}}/api/v1/engagement/me/reading-activity?from={{from}}&to={{to}}&tz={{tz}}",
+                  "host": [
+                    "{{gatewayUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "engagement",
+                    "me",
+                    "reading-activity"
+                  ],
+                  "query": [
+                    {
+                      "key": "from",
+                      "value": "{{from}}",
+                      "disabled": false,
+                      "description": ""
+                    },
+                    {
+                      "key": "to",
+                      "value": "{{to}}",
+                      "disabled": false,
+                      "description": ""
+                    },
+                    {
+                      "key": "tz",
+                      "value": "{{tz}}",
+                      "disabled": false,
+                      "description": ""
+                    },
+                    {
+                      "key": "type",
+                      "value": "{{type}}",
+                      "disabled": true,
+                      "description": ""
+                    },
+                    {
+                      "key": "bookId",
+                      "value": "{{bookId}}",
+                      "disabled": true,
+                      "description": ""
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "{{cursor}}",
+                      "disabled": true,
+                      "description": ""
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "disabled": true,
+                      "description": ""
+                    }
+                  ]
+                },
+                "description": "List private reading activity\n\nGenerated from `/docs/engagement/v3/api-docs`. Operation ID: `readingActivity`."
+              },
+              "response": []
+            },
+            {
+              "name": "Summarize private reading activity",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gatewayUrl}}/api/v1/engagement/me/reading-stats?period={{period}}&date={{date}}&tz={{tz}}",
+                  "host": [
+                    "{{gatewayUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "engagement",
+                    "me",
+                    "reading-stats"
+                  ],
+                  "query": [
+                    {
+                      "key": "period",
+                      "value": "{{period}}",
+                      "disabled": false,
+                      "description": ""
+                    },
+                    {
+                      "key": "date",
+                      "value": "{{date}}",
+                      "disabled": false,
+                      "description": ""
+                    },
+                    {
+                      "key": "tz",
+                      "value": "{{tz}}",
+                      "disabled": false,
+                      "description": ""
+                    }
+                  ]
+                },
+                "description": "Summarize private reading activity\n\nGenerated from `/docs/engagement/v3/api-docs`. Operation ID: `readingStats`."
+              },
+              "response": []
+            }
+          ]
         }
       ]
     },

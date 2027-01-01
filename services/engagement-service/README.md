@@ -220,3 +220,20 @@ não cria nem altera a nota. Excluir uma nota própria não depende dessa consul
 Excluir uma leitura no Catalog oculta o diário imediatamente. O Engagement
 apaga as entradas, notas e citações daquela leitura ao consumir o evento ordenado.
 Abandonar uma leitura preserva seu diário.
+
+### Atividade e estatísticas privadas
+
+Com `engagement:read`, use `GET /me/reading-activity?from=2026-01-01&to=2026-01-31&tz=America/Sao_Paulo`.
+As datas são inclusivas, limitadas a 366 dias. Filtros opcionais são `type` (status, NOTE ou QUOTE)
+e `bookId`. O cursor ordena por instante e identificador. O total diário cobre todas as entradas
+filtradas daquele dia, inclusive quando uma página termina no meio do dia. Até a projeção chegar,
+uma nota sem livro conhecido aparece apenas na consulta sem filtro de livro.
+
+`GET /me/reading-stats?period=month&date=2026-01-31&tz=America/Sao_Paulo` aceita month e year.
+A série inclui intervalos vazios. A variação é a diferença de páginas contra o período anterior.
+A sequência termina na data informada e fica limitada ao período. Contam os deltas assinados de
+progresso, inclusive correções e abandonos. Cada conclusão conta uma leitura. O primeiro gênero
+em ordem alfabética do último snapshot Avro recebe as páginas para evitar dupla contagem.
+Livros anteriores à migração sem atualização aparecem em Sem gênero. Para medir atraso, compare
+o instante de emissão com a primeira resposta contendo a revisão projetada em ambiente isolado.
+Nenhuma garantia de latência foi medida aqui. Reverter o binário mantém a migração aditiva V15.

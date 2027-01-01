@@ -17,6 +17,8 @@ public class BookSnapshot {
     @Id
     @Column(nullable = false)
     private UUID bookId;
+    @Column(columnDefinition = "text")
+    private String genres;
 
     /** A deleted Catalog book remains as a local identity to preserve historical foreign keys. */
     @Column(name = "active", nullable = false)

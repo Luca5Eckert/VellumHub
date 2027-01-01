@@ -42,6 +42,7 @@ public class ApplyBookEventUseCase {
             BookSnapshot snapshot = snapshots.findById(event.bookId())
                     .orElseGet(() -> new BookSnapshot(event.bookId()));
             snapshot.setActive(true);
+            snapshot.setGenres(String.join(",", event.state().genres().stream().sorted().toList()));
             snapshots.save(snapshot);
         }
         checkpoint.applied(event.bookId(), previous, event.revision());
