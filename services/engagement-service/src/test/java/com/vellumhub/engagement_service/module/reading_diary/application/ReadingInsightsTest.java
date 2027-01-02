@@ -5,7 +5,10 @@ import com.vellumhub.engagement_service.module.reading_diary.domain.port.Reading
 import org.junit.jupiter.api.Test;
 import com.vellumhub.engagement_service.module.reading_diary.domain.model.*;
 import com.vellumhub.engagement_service.module.reading_diary.application.use_case.GetReadingStatsUseCase;
+import com.vellumhub.engagement_service.module.reading_diary.application.use_case.GetReadingActivityUseCase;
+import com.vellumhub.engagement_service.module.reading_diary.domain.port.ReadingInsightsQuery.Row;
 import java.time.LocalDate;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import static org.assertj.core.api.Assertions.*;
@@ -48,9 +51,9 @@ class ReadingInsightsTest {
     @Test void acceptsLeapYearAndRejectsAnExtraDayOrReversedRange() {
         var year = ReadingWindow.containing("year", start, "America/Sao_Paulo");
         assertThat(year.until()).isEqualTo(LocalDate.of(2025, 1, 1));
-        assertThatThrownBy(() -> new ReadingWindow(year.from(), year.until(), year.zone()))
+        assertThatThrownBy(() -> new ReadingWindow(year.from(), year.until(), year.tz()))
                 .isInstanceOf(InvalidDiaryInput.class);
-        assertThatThrownBy(() -> new ReadingWindow(year.to(), year.from(), year.zone()))
+        assertThatThrownBy(() -> new ReadingWindow(year.to(), year.from(), year.tz()))
                 .isInstanceOf(InvalidDiaryInput.class);
     }
 
@@ -62,5 +65,27 @@ class ReadingInsightsTest {
         var future = new NoteDraft(ReadingDiary.NoteType.QUOTE, 1, "text", now.plusSeconds(1));
         assertThatThrownBy(() -> future.create(12, now)).isInstanceOf(InvalidDiaryInput.class);
         assertThatThrownBy(() -> future.edit(UUID.randomUUID(), 12)).isInstanceOf(InvalidDiaryInput.class);
+    }
+    @Test void keepsTheDayTotalAndResumesAfterTheLastVisibleEntry() {
+        var store = mock(ReadingInsightsQuery.class);
+        var activity = new GetReadingActivityUseCase(store);
+        var user = UUID.randomUUID();
+        var reading = UUID.randomUUID();
+        var book = UUID.randomUUID();
+        var zone = java.time.ZoneId.of("UTC");
+        var latest = new ReadingInsights.Entry("p:2", reading, book, "READING", 12, 5, null, Instant.EPOCH);
+        var older = new ReadingInsights.Entry("p:1", reading, book, "READING", 7, 7, null, Instant.EPOCH);
+        var rows = List.of(new Row(start, 12, latest), new Row(start, 12, older));
+        var cursor = new ReadingDiary.Cursor(Instant.EPOCH, "p:2");
+        when(store.activity(user, start, start.plusDays(1), zone, null, book, null, 2)).thenReturn(rows);
+        when(store.activity(user, start, start.plusDays(1), zone, null, book, cursor, 2))
+                .thenReturn(List.of(rows.getLast()));
+
+        var first = activity.execute(new GetReadingActivityUseCase.Query(user, start, start, "UTC", null, book, null, 1));
+        assertThat(first.days()).containsExactly(new ReadingInsights.Day(start, 12, List.of(latest)));
+        var second = activity.execute(new GetReadingActivityUseCase.Query(
+                user, start, start, "UTC", null, book, first.nextCursor(), 1));
+        assertThat(second.days()).containsExactly(new ReadingInsights.Day(start, 12, List.of(older)));
+        assertThat(second.nextCursor()).isNull();
     }
 }

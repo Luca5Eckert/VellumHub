@@ -24,7 +24,7 @@ public class JdbcReadingRatingRepository implements ReadingRatingRepository {
                        CASE WHEN r.reading_id=h.reading_id THEN r.review ELSE h.review END AS review
                 FROM reading_rating h JOIN rating r ON r.id=h.rating_id
                 WHERE r.user_id=? AND r.book_id=? AND h.reading_id=?
-                """, (rs,i) -> new Review(rs.getInt("stars"), rs.getString("review")),user,book,reading)
+                """, (rs, i) -> new Review(rs.getInt("stars"), rs.getString("review")), user, book, reading)
                 .stream().findFirst();
     }
 
@@ -34,7 +34,7 @@ public class JdbcReadingRatingRepository implements ReadingRatingRepository {
         jdbc.query("SELECT pg_advisory_xact_lock(hashtextextended(?, 1))",
                 (RowCallbackHandler) row -> {}, user + ":" + book);
         return jdbc.query("SELECT id,reading_id FROM rating WHERE user_id=? AND book_id=? FOR UPDATE",
-                (rs,i) -> new Parent(rs.getLong("id"),rs.getObject("reading_id",UUID.class)),user,book)
+                (rs, i) -> new Parent(rs.getLong("id"), rs.getObject("reading_id", UUID.class)), user, book)
                 .stream().findFirst();
     }
 
@@ -52,7 +52,7 @@ public class JdbcReadingRatingRepository implements ReadingRatingRepository {
                 INSERT INTO reading_rating(reading_id,rating_id,stars,review) VALUES (?,?,?,?)
                 ON CONFLICT(reading_id) DO UPDATE SET stars=excluded.stars, review=excluded.review
                 WHERE reading_rating.rating_id=excluded.rating_id
-                """, reading,id,input.stars(),input.review());
+                """, reading, id, input.stars(), input.review());
         if (changed != 1) {
             throw new ReadingRatingConflict("Reading already assigned");
         }
@@ -61,8 +61,9 @@ public class JdbcReadingRatingRepository implements ReadingRatingRepository {
     @Override
     public void selectCurrent(UUID reading, long id) {
         // A pointer-only change must not advance the Avro revision without emitting an event.
-        jdbc.update("UPDATE rating SET reading_id=? WHERE id=?",reading,id);
+        jdbc.update("UPDATE rating SET reading_id=? WHERE id=?", reading, id);
     }
+
     @Override
     public void purge(UUID userId, UUID readingId) {
         jdbc.update("UPDATE rating SET reading_id=NULL WHERE user_id=? AND reading_id=?", userId, readingId);
