@@ -7,13 +7,27 @@ const meta = {
   component: Onboarding,
   args: {
     genres: ['Science Fiction', 'Fantasy', 'Adventure', 'Romance', 'Horror'],
-    selected: [], editing: false, pending: false, error: '',
-    onSkip: fn(), onSave: fn(), onChange: fn(),
+    selected: [],
+    editing: false,
+    pending: false,
+    error: '',
+    onSkip: fn(),
+    onSave: fn(),
+    onChange: fn(),
   },
   render: function Example(args) {
     const [selected, setSelected] = useState<string[]>(args.selected)
-    return <Onboarding {...args} selected={selected} onChange={value => setSelected(current =>
-      current.includes(value) ? current.filter(item => item !== value) : [...current, value])} />
+    return (
+      <Onboarding
+        {...args}
+        selected={selected}
+        onChange={(value) =>
+          setSelected((current) =>
+            current.includes(value) ? current.filter((item) => item !== value) : [...current, value],
+          )
+        }
+      />
+    )
   },
 } satisfies Meta<typeof Onboarding>
 export default meta

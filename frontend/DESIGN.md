@@ -37,6 +37,8 @@ O símbolo é um V feito de dois livros: o lido e o sugerido. A gota onde eles s
 ## Verificação visual
 
 A fonte das cores e dimensões é `tokens.json`. Valores comuns ficam em `shared`.
+Stylelint verifica o CSS usando as variáveis geradas como referência. ESLint impede estilos
+inline em JSX. Aplique cores de SVG por classe e use currentColor para herdar a cor do texto.
 O breakpoint de 767 px permanece na media query porque ela não aceita custom properties.
 Use SearchField na busca e ReviewField para a resenha. Valide estados com teclado no Storybook.
 

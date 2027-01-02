@@ -236,3 +236,10 @@ progress { appearance: none; overflow: hidden; border: none; border-radius: var(
 progress::-webkit-progress-bar { background: var(--track); }
 progress::-webkit-progress-value { background: var(--accent); }
 progress::-moz-progress-bar { background: var(--accent); }
+
+.logo-on-brand-example { padding: var(--size-24); background: var(--brand); }
+.mark-next { fill: var(--next); }
+.mark-next-on-brand { fill: var(--next-on-brand); }
+.mark-you { fill: var(--you); }
+.mark-you-on-brand { fill: var(--on-brand); }
+.mark-reason { fill: var(--reason); }

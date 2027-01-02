@@ -1,3 +1,4 @@
+import { parseISO } from 'date-fns'
 import { ReviewField } from './Fields'
 import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowLeft, BookOpen, Bookmark, CalendarDays, Star } from 'lucide-react'
@@ -140,7 +141,7 @@ export function BookDetail({ book, client, userId, onReading, onBack }: Props) {
             <p>Página {current.currentPage}{pages ? ` de ${pages} · ${percentage(current.currentPage)}% lido` : ''}</p>
             {pages && <progress aria-label="Progresso atual" value={current.currentPage} max={pages} />}
             {current.targetEndDate && <p className="muted">Meta de término <time dateTime={current.targetEndDate}>
-              {new Date(current.targetEndDate + 'T12:00:00').toLocaleDateString('pt-BR')}
+              {parseISO(current.targetEndDate).toLocaleDateString('pt-BR')}
             </time></p>}
           </>}
           <div className="actions">
