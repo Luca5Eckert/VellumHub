@@ -1,6 +1,6 @@
 package com.vellumhub.engagement_service.module.reading_session_entry.application.use_case;
 
-import com.vellumhub.engagement_service.module.reading_diary.infrastructure.ReadingDiaryStore;
+import com.vellumhub.engagement_service.module.reading_diary.domain.port.ReadingDeletionGuard;
 
 import com.vellumhub.engagement_service.module.book_snapshot.domain.model.BookSnapshot;
 import com.vellumhub.engagement_service.module.book_snapshot.domain.port.BookSnapshotRepository;
@@ -38,7 +38,7 @@ class CreateReadingSessionEntryUseCaseTest {
     private RequestContext requestContext;
 
     @Mock
-    private ReadingDiaryStore diary;
+    private ReadingDeletionGuard diary;
 
     @InjectMocks
     private CreateReadingSessionEntryUseCase useCase;

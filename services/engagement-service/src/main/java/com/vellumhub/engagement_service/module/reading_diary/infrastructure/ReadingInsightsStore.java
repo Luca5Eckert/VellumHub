@@ -1,7 +1,8 @@
 package com.vellumhub.engagement_service.module.reading_diary.infrastructure;
 
-import com.vellumhub.engagement_service.module.reading_diary.application.ReadingDiary.Cursor;
-import com.vellumhub.engagement_service.module.reading_diary.application.ReadingInsights.*;
+import com.vellumhub.engagement_service.module.reading_diary.domain.port.ReadingInsightsQuery;
+import com.vellumhub.engagement_service.module.reading_diary.domain.model.ReadingDiary.Cursor;
+import com.vellumhub.engagement_service.module.reading_diary.domain.model.ReadingInsights.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -10,14 +11,12 @@ import java.util.List;
 import java.util.UUID;
 
 @Repository
-public class ReadingInsightsStore {
+public class ReadingInsightsStore implements ReadingInsightsQuery {
     private final JdbcTemplate jdbc;
 
     public ReadingInsightsStore(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
     }
-
-    public record Row(LocalDate date, long pages, Entry entry) {}
 
     public List<Row> activity(UUID user, LocalDate from, LocalDate until, ZoneId zone,
                               String type, UUID book, Cursor cursor, int limit) {

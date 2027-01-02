@@ -1,6 +1,7 @@
-package com.vellumhub.engagement_service.module.rating.application;
+package com.vellumhub.engagement_service.module.rating.presentation.controller;
 
-import com.vellumhub.engagement_service.module.reading_diary.infrastructure.CatalogReadingAccess;
+import com.vellumhub.engagement_service.module.rating.application.handler.ReadingRatingHandler;
+import com.vellumhub.engagement_service.module.rating.domain.model.Review;
 import com.vellumhub.security.jwt.JwtAccessToken;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -15,11 +16,9 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/readings/{readingId}/rating")
 public class ReadingRatingController {
-    private final CatalogReadingAccess catalog;
-    private final ReadingRatings ratings;
+    private final ReadingRatingHandler ratings;
 
-    public ReadingRatingController(CatalogReadingAccess catalog, ReadingRatings ratings) {
-        this.catalog = catalog;
+    public ReadingRatingController(ReadingRatingHandler ratings) {
         this.ratings = ratings;
     }
 
@@ -28,21 +27,18 @@ public class ReadingRatingController {
     @GetMapping
     @SecurityRequirement(name="oauth2",scopes={"engagement:read","catalog:personal:read"})
     @Operation(summary="Read a personal reading rating", tags="Reading Ratings")
-    public ResponseEntity<ReadingRatings.Review> readingRating(@PathVariable UUID readingId,
+    public ResponseEntity<Review> readingRating(@PathVariable UUID readingId,
             @RequestParam UUID bookId, @AuthenticationPrincipal Jwt jwt) {
-        catalog.ownedHistory(bookId,readingId,jwt.getTokenValue());
-        return ratings.find(JwtAccessToken.userId(jwt),bookId,readingId).map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.noContent().build());
+        return ratings.find(JwtAccessToken.userId(jwt), bookId, readingId, jwt.getTokenValue())
+                .map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.noContent().build());
     }
 
     @PutMapping
     @SecurityRequirement(name="oauth2",scopes={"engagement:write","catalog:personal:read"})
     @Operation(summary="Save a personal reading rating", tags="Reading Ratings")
-    public ReadingRatings.Review saveReadingRating(@PathVariable UUID readingId, @RequestParam UUID bookId,
+    public Review saveReadingRating(@PathVariable UUID readingId, @RequestParam UUID bookId,
             @Valid @RequestBody ReadingReviewRequest request, @AuthenticationPrincipal Jwt jwt) {
-        var history = catalog.ownedHistory(bookId,readingId,jwt.getTokenValue());
-        var review = new ReadingRatings.Review(request.stars(),request.review() == null ? "" : request.review());
-        ratings.save(JwtAccessToken.userId(jwt),bookId,readingId,history,review);
-        return review;
+        return ratings.save(JwtAccessToken.userId(jwt), bookId, readingId, jwt.getTokenValue(),
+                request.stars(), request.review());
     }
 }

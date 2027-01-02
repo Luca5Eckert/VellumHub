@@ -6,7 +6,7 @@ import com.vellumhub.engagement_service.module.book_snapshot.domain.port.BookSna
 import com.vellumhub.engagement_service.module.reading_session_entry.application.command.CreateReadingSessionEntryCommand;
 import com.vellumhub.engagement_service.module.reading_session_entry.domain.model.ReadingSessionEntry;
 import com.vellumhub.engagement_service.module.reading_session_entry.domain.port.ReadingSessionEntryRepository;
-import com.vellumhub.engagement_service.module.reading_diary.infrastructure.ReadingDiaryStore;
+import com.vellumhub.engagement_service.module.reading_diary.domain.port.ReadingDeletionGuard;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
@@ -15,10 +15,10 @@ public class CreateReadingSessionEntryUseCase {
 
     private final ReadingSessionEntryRepository readingSessionEntryRepository;
     private final BookSnapshotRepository bookSnapshotRepository;
-    private final ReadingDiaryStore diary;
+    private final ReadingDeletionGuard diary;
 
     public CreateReadingSessionEntryUseCase(ReadingSessionEntryRepository readingSessionEntryRepository,
-                                            BookSnapshotRepository bookSnapshotRepository, ReadingDiaryStore diary) {
+                                            BookSnapshotRepository bookSnapshotRepository, ReadingDeletionGuard diary) {
         this.diary = diary;
         this.readingSessionEntryRepository = readingSessionEntryRepository;
         this.bookSnapshotRepository = bookSnapshotRepository;

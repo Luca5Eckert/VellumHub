@@ -40,7 +40,12 @@ test('disposable Compose: PKCE, onboarding, real book, reading and review', asyn
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Perfil' }).press('Enter')
   await expect(async () => {
-    await page.getByRole('button', { name: 'Este mês' }).click()
+    await page.getByRole('button', { name: 'Este mês' }).press('Enter')
     await expect(page.getByText('42 páginas')).toBeVisible({ timeout: 2000 })
   }).toPass({ timeout: 30000 })
+  await page.getByRole('button', { name: 'Este ano' }).press('Enter')
+  await expect(page.getByText('em relação ao ano anterior', { exact: false })).toBeVisible()
+  await expect(page.getByText('42 páginas')).toBeVisible()
+  await page.getByText('Páginas por mês', { exact: true }).press('Enter')
+  await expect(page.locator('details[open] time')).toHaveCount(12)
 })

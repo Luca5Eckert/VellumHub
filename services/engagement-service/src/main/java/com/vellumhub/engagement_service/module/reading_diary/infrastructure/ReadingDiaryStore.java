@@ -1,9 +1,11 @@
 package com.vellumhub.engagement_service.module.reading_diary.infrastructure;
 
-import com.vellumhub.engagement_service.module.reading_diary.application.ReadingDiary.Cursor;
-import com.vellumhub.engagement_service.module.reading_diary.application.ReadingDiary.Entry;
-import com.vellumhub.engagement_service.module.reading_diary.application.ReadingDiary.Note;
-import com.vellumhub.engagement_service.module.reading_diary.application.ReadingDiary.NoteType;
+import com.vellumhub.engagement_service.module.reading_diary.domain.port.DiaryRepository;
+import com.vellumhub.engagement_service.module.reading_diary.domain.port.ReadingDeletionGuard;
+import com.vellumhub.engagement_service.module.reading_diary.domain.model.ReadingDiary.Cursor;
+import com.vellumhub.engagement_service.module.reading_diary.domain.model.ReadingDiary.Entry;
+import com.vellumhub.engagement_service.module.reading_diary.domain.model.ReadingDiary.Note;
+import com.vellumhub.engagement_service.module.reading_diary.domain.model.ReadingDiary.NoteType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.stereotype.Repository;
@@ -20,7 +22,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Repository
-public class ReadingDiaryStore {
+public class ReadingDiaryStore implements DiaryRepository, ReadingDeletionGuard {
     private final JdbcTemplate jdbc;
 
     public ReadingDiaryStore(JdbcTemplate jdbc) {
@@ -89,8 +91,6 @@ public class ReadingDiaryStore {
         lockAndIsDeleted(readingId);
         jdbc.update("INSERT INTO deleted_reading_diary(reading_id) VALUES (?) ON CONFLICT DO NOTHING", readingId);
         jdbc.update("DELETE FROM reading_note WHERE user_id=? AND reading_id=?", userId, readingId);
-        jdbc.update("UPDATE rating SET reading_id=NULL WHERE user_id=? AND reading_id=?", userId, readingId);
-        jdbc.update("DELETE FROM reading_rating WHERE reading_id=? AND rating_id IN (SELECT id FROM rating WHERE user_id=?)", readingId, userId);
         jdbc.update("DELETE FROM reading_session_entries WHERE user_id=? AND reading_session_id=?", userId, readingId);
     }
 

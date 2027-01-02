@@ -1,6 +1,7 @@
 package com.vellumhub.engagement_service.module.reading_progress.application.use_case;
 
-import com.vellumhub.engagement_service.module.reading_diary.infrastructure.ReadingDiaryStore;
+import com.vellumhub.engagement_service.module.reading_diary.domain.port.DiaryRepository;
+import com.vellumhub.engagement_service.module.rating.domain.port.ReadingRatingRepository;
 import com.vellumhub.engagement_service.module.reading_progress.application.port.ReadingProgressCheckpoint;
 import com.vellumhub.engagement_service.module.reading_session_entry.application.command.CreateReadingSessionEntryCommand;
 import com.vellumhub.engagement_service.module.reading_session_entry.application.use_case.CreateReadingSessionEntryUseCase;
@@ -9,12 +10,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ProcessOrderedReadingProgressUseCase {
-    private final ReadingDiaryStore diary;
+    private final ReadingRatingRepository ratings;
+    private final DiaryRepository diary;
     private final ReadingProgressCheckpoint checkpoint;
     private final CreateReadingSessionEntryUseCase history;
     public ProcessOrderedReadingProgressUseCase(ReadingProgressCheckpoint checkpoint,
                                                 CreateReadingSessionEntryUseCase history,
-             ReadingDiaryStore diary) {
+                                                DiaryRepository diary,
+                                                ReadingRatingRepository ratings) {
+        this.ratings = ratings;
         this.diary = diary;
         this.checkpoint=checkpoint; this.history=history;
     }
@@ -34,7 +38,9 @@ public class ProcessOrderedReadingProgressUseCase {
         if (event.revision()>0 && event.kind()!=ReadingProgressChangedEvent.Kind.UPDATED)
             throw new IllegalArgumentException("Subsequent reading progress event must be UPDATED");
         if (event.deleted()) {
+            // Acquire the diary deletion lock before touching ratings, as on writes.
             diary.purge(event.userId(), event.bookProgressId());
+            ratings.purge(event.userId(), event.bookProgressId());
         } else if (!event.targetOnly()) {
             history.execute(new CreateReadingSessionEntryCommand(
                     event.bookId(), event.bookProgressId(), event.userId(),
