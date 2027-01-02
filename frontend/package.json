@@ -8,15 +8,17 @@
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
     "tokens": "node scripts/tokens.mjs",
-    "lint": "eslint src tests && node scripts/tokens.mjs --check",
+    "lint": "eslint src tests && node scripts/tokens.mjs --check && stylelint 'src/**/*.css'",
     "preferences:check": "node scripts/preferences-contract.mjs --check",
-    "preferences:generate": "node scripts/preferences-contract.mjs --write"
+    "preferences:generate": "node scripts/preferences-contract.mjs --write",
+    "test:stories": "vitest run --project storybook"
   },
   "type": "module",
   "private": true,
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",
     "@fontsource-variable/literata": "^5.3.0",
+    "date-fns": "^4.4.0",
     "lucide-react": "^1.78.0",
     "oidc-client-ts": "^3.5.0",
     "openapi-fetch": "0.17.0",
@@ -27,19 +29,23 @@
     "@axe-core/playwright": "^4.14.0",
     "@playwright/test": "^1.65.1",
     "@storybook/addon-a11y": "^10.6.8",
+    "@storybook/addon-vitest": "^10.6.8",
     "@storybook/react-vite": "^10.6.8",
     "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "@vitest/browser-playwright": "^4.1.12",
     "eslint": "^9.39.5",
     "eslint-plugin-react-hooks": "^7.1.1",
     "openapi-typescript": "7.13.0",
     "storybook": "^10.6.8",
     "style-dictionary": "^5.8.0",
+    "stylelint": "^18.3.0",
     "tailwindcss": "^4.3.5",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.73.0",
-    "vite": "^8.3.8"
+    "vite": "^8.3.8",
+    "vitest": "^4.1.12"
   }
 }

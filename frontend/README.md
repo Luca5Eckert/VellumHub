@@ -15,7 +15,7 @@ VELLUM_AUTH_CLIENT_ENABLED=true
 VELLUM_AUTH_CLIENT_ID=vellumhub-web
 VELLUM_AUTH_CLIENT_REDIRECT_URI=http://127.0.0.1:9100/callback
 VELLUM_AUTH_CLIENT_POST_LOGOUT_URI=http://127.0.0.1:9100/
-VELLUM_AUTH_CLIENT_SCOPES=user:read,user:write,catalog:read,catalog:personal:read,catalog:personal:write,engagement:write,recommendation:read
+VELLUM_AUTH_CLIENT_SCOPES=user:read,user:write,catalog:read,catalog:personal:read,catalog:personal:write,engagement:read,engagement:write,recommendation:read
 VELLUM_AUTH_ALLOWED_ORIGIN=http://127.0.0.1:9100
 CORS_ALLOWED_ORIGINS=http://127.0.0.1:9100
 ```
@@ -72,3 +72,12 @@ npm run preferences:check -- http://localhost:8080/docs/user/v3/api-docs
 
 A CI compara a projeção do contrato com o Gateway real e verifica se os tipos
 gerados correspondem ao contrato versionado.
+
+## Aceite do MVP
+
+Execute `npm run test:stories` para Vitest, interação e acessibilidade em Chromium.
+O comando `npm test` cobre o fluxo com dados sintéticos. O CI preserva 32 capturas
+por sete dias e executa separadamente o teste `live.spec.ts` com Auth, Gateway,
+PostgreSQL e Kafka em um Compose descartável. O teste real requer o backend da #424.
+Use `scripts/seed-web.sql` apenas no projeto de CI vazio. O login delega a senha ao Auth.
+A aplicação precisa de `engagement:read` para recuperar resenhas e estatísticas.

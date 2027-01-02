@@ -11,5 +11,5 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {}
 export const OnBrand: Story = {
   args: { onBrand: true },
-  decorators: [Story => <div style={{ padding: 24, background: 'var(--brand)' }}><Story /></div>],
+  decorators: [Story => <div className="logo-on-brand-example"><Story /></div>],
 }

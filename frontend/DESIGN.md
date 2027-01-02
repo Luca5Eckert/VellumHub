@@ -33,3 +33,17 @@ O símbolo é um V feito de dois livros: o lido e o sugerido. A gota onde eles s
 - O `Mark` fechado marca o porquê de uma recomendação. Mostre-o uma vez por bloco, ao lado desse porquê.
 - Filtros e outras seleções usam `Check`, só quando estão ativos.
 - `BookLink` aparece só quando há um motivo verificável. Hoje, são os gêneros em comum. Sem eles, mostre o resumo do livro, sem o símbolo.
+
+## Verificação visual
+
+A fonte das cores e dimensões é `tokens.json`. Valores comuns ficam em `shared`.
+Stylelint verifica o CSS usando as variáveis geradas como referência. ESLint impede estilos
+inline em JSX. Aplique cores de SVG por classe e use currentColor para herdar a cor do texto.
+O breakpoint de 767 px permanece na media query porque ela não aceita custom properties.
+Use SearchField na busca e ReviewField para a resenha. Valide estados com teclado no Storybook.
+
+A matriz de revisão em `visual-evidence/` inclui 390 × 844 e 1440 × 900, temas claro e escuro.
+Compare com [Screens](https://www.figma.com/design/487r2eHcNSpL8iIMjLp5EM?node-id=3-5).
+O login mantém o redirecionamento ao Auth. A recomendação explica somente sinais disponíveis.
+As capas vêm do Catalog e recebem fallback quando ausentes. A confirmação e o progresso usam
+controles acessíveis do navegador. Nunca use dados pessoais ou tokens reais nas capturas.

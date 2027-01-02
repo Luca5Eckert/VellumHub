@@ -17,7 +17,7 @@ const dictionary = new StyleDictionary({
           ['dark', ':root[data-theme="dark"]'],
         ]
         return '/* Generated from tokens.json. */\n' + themes.map(([theme, selector]) => {
-          const declarations = dictionary.allTokens.filter(token => token.path[0] === theme)
+          const declarations = dictionary.allTokens.filter(token => token.path[0] === theme || (theme === 'light' && token.path[0] === 'shared'))
             .map(token => `  --${token.path.slice(1).join('-')}: ${token.$value};`).join('\n')
           return `${selector} {\n  color-scheme: ${theme};\n${declarations}\n}\n`
         }).join('\n')

@@ -1,3 +1,5 @@
+import { ReadingSummary } from './ReadingSummary'
+import { SearchField } from './Fields'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { BookOpen, Check, House, LibraryBig, List, Search, SlidersHorizontal, UserRound } from 'lucide-react'
 import { api, errorMessage, type Book, type BookList, type Reading } from './api'
@@ -273,14 +275,14 @@ export function Library({ token, userId, name, dark, toggleTheme, signOut }: Pro
         </> : tab === 'profile' ? <section>
           <ScreenHeading>Perfil</ScreenHeading>
           {profileName && <p className="muted">{profileName}</p>}
+          <ReadingSummary client={client} />
           <h2>Gêneros favoritos</h2>
           <div className="chips">{savedGenres.map(genre => <span key={genre} className="chip static">{genreLabel(genre)}</span>)}</div>
           <div className="actions"><Button onClick={editGenres}>Editar gêneros</Button><Button variant="secondary" onClick={signOut}>Sair</Button></div>
         </section> : <section key={tab}>
           <ScreenHeading>{tabs.find(item => item.id === tab)?.label}</ScreenHeading>
           {tab === 'search' && <form className="catalog-search" onSubmit={event => { event.preventDefault(); void search() }}>
-            <label className="sr-only" htmlFor="book-search">Buscar no catálogo</label>
-            <input id="book-search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Buscar livros, autores, ISBN…" required />
+            <SearchField value={query} onChange={setQuery} />
             <Button type="submit" disabled={searchState === 'loading'}><Search size={17} aria-hidden /> Buscar</Button>
           </form>}
           {visibleLoad === 'loading' ? <p role="status">Carregando…</p>

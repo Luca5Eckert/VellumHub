@@ -40,8 +40,8 @@ export function Mark({ shape = 'closed', onBrand = false, ...props }: Omit<Compo
 }) {
   const { viewBox, next, you, reason } = shapes[shape]
   return <svg viewBox={viewBox} {...props} aria-hidden="true" focusable="false">
-    <path d={next} fill={onBrand ? 'var(--next-on-brand)' : 'var(--next)'} />
-    <path d={you} fill={onBrand ? 'var(--on-brand)' : 'var(--you)'} />
-    <path d={reason} fill="var(--reason)" />
+    <path d={next} className={onBrand ? 'mark-next-on-brand' : 'mark-next'} />
+    <path d={you} className={onBrand ? 'mark-you-on-brand' : 'mark-you'} />
+    <path d={reason} className="mark-reason" />
   </svg>
 }
