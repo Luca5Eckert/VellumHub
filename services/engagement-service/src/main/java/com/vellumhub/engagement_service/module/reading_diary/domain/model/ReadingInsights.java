@@ -5,6 +5,8 @@ import java.time.LocalDate;
 import java.util.*;
 
 public final class ReadingInsights {
+    private static final int TOP_GENRES = 3;
+
     private ReadingInsights() {}
 
     public record Entry(String id, UUID readingId, UUID bookId, String type, Integer page,
@@ -24,7 +26,9 @@ public final class ReadingInsights {
         }
         var days = new HashMap<LocalDate, Long>();
         var genres = new HashMap<String, Long>();
-        long previous = 0, pages = 0, completed = 0;
+        long previous = 0;
+        long pages = 0;
+        long completed = 0;
         for (var row : rows) {
             if (row.date().isBefore(start)) {
                 previous += row.pages();
@@ -36,14 +40,36 @@ public final class ReadingInsights {
             series.merge(yearly ? row.date().withDayOfMonth(1) : row.date(), row.pages(), Long::sum);
             genres.merge(row.genre(), row.pages(), Long::sum);
         }
+
+        int readingDays = (int) days.values().stream().filter(count -> count > 0).count();
+        var buckets = series.entrySet().stream()
+                .map(entry -> new Bucket(entry.getKey(), entry.getValue()))
+                .toList();
+        return new Stats(pages, previous, pages - previous, readingDays, streakEndingOn(anchor, days),
+                completed, buckets, topGenres(genres));
+    }
+
+    private static int streakEndingOn(LocalDate anchor, Map<LocalDate, Long> days) {
         int streak = 0;
-        while (days.getOrDefault(anchor.minusDays(streak), 0L) > 0) streak++;
-        var ranked = genres.entrySet().stream().filter(e -> e.getValue() != 0)
-                .sorted(Map.Entry.<String, Long>comparingByValue().reversed().thenComparing(Map.Entry::getKey))
-                .map(e -> new Genre(e.getKey(), e.getValue())).toList();
-        var top = new ArrayList<>(ranked.stream().limit(3).toList());
-        if (ranked.size() > 3) top.add(new Genre("Outros", ranked.stream().skip(3).mapToLong(Genre::pages).sum()));
-        return new Stats(pages, previous, pages - previous, (int) days.values().stream().filter(p -> p > 0).count(),
-                streak, completed, series.entrySet().stream().map(e -> new Bucket(e.getKey(), e.getValue())).toList(), top);
+        while (days.getOrDefault(anchor.minusDays(streak), 0L) > 0) {
+            streak++;
+        }
+        return streak;
+    }
+
+    private static List<Genre> topGenres(Map<String, Long> genres) {
+        var ranked = genres.entrySet().stream()
+                .filter(entry -> entry.getValue() != 0)
+                .map(entry -> new Genre(entry.getKey(), entry.getValue()))
+                .sorted(Comparator.comparingLong(Genre::pages).reversed().thenComparing(Genre::name))
+                .toList();
+        if (ranked.size() <= TOP_GENRES) {
+            return ranked;
+        }
+
+        var top = new ArrayList<>(ranked.subList(0, TOP_GENRES));
+        long remaining = ranked.stream().skip(TOP_GENRES).mapToLong(Genre::pages).sum();
+        top.add(new Genre("Outros", remaining));
+        return List.copyOf(top);
     }
 }
