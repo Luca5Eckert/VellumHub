@@ -1,7 +1,10 @@
 package com.vellumhub.engagement_service.module.reading_diary.application;
 
-import com.vellumhub.engagement_service.module.reading_diary.infrastructure.CatalogReadingAccess;
-import com.vellumhub.engagement_service.module.reading_diary.infrastructure.ReadingDiaryStore;
+import com.vellumhub.engagement_service.module.reading_diary.domain.port.ReadingAccess;
+import com.vellumhub.engagement_service.module.reading_diary.domain.port.DiaryRepository;
+import com.vellumhub.engagement_service.module.reading_diary.presentation.controller.ReadingDiaryController;
+import com.vellumhub.engagement_service.module.reading_diary.application.use_case.ListDiaryEntriesUseCase;
+import com.vellumhub.engagement_service.module.reading_diary.application.use_case.ManageReadingNotesUseCase;
 import com.vellumhub.engagement_service.share.exception.GlobalExceptionHandler;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,14 +29,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ReadingDiaryControllerTest {
     private final UUID reader = UUID.randomUUID();
     private final UUID reading = UUID.randomUUID();
-    private final ReadingDiaryStore store = mock(ReadingDiaryStore.class);
-    private final CatalogReadingAccess catalog = mock(CatalogReadingAccess.class);
+    private final DiaryRepository store = mock(DiaryRepository.class);
+    private final ReadingAccess catalog = mock(ReadingAccess.class);
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
         Jwt user = Jwt.withTokenValue("fixture").header("alg", "RS256").subject(reader.toString()).build();
-        mvc = MockMvcBuilders.standaloneSetup(new ReadingDiaryController(store, catalog))
+        mvc = MockMvcBuilders.standaloneSetup(new ReadingDiaryController(
+                new ListDiaryEntriesUseCase(store, catalog), new ManageReadingNotesUseCase(store, catalog)))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setCustomArgumentResolvers(new HandlerMethodArgumentResolver() {
                     @Override

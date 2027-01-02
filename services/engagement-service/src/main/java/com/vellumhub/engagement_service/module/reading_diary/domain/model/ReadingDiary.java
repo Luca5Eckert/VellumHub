@@ -1,4 +1,4 @@
-package com.vellumhub.engagement_service.module.reading_diary.application;
+package com.vellumhub.engagement_service.module.reading_diary.domain.model;
 
 import java.time.Instant;
 import java.util.List;
