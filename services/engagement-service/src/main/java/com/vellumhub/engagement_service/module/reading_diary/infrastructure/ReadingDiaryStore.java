@@ -91,8 +91,6 @@ public class ReadingDiaryStore implements DiaryRepository, ReadingDeletionGuard 
         lockAndIsDeleted(readingId);
         jdbc.update("INSERT INTO deleted_reading_diary(reading_id) VALUES (?) ON CONFLICT DO NOTHING", readingId);
         jdbc.update("DELETE FROM reading_note WHERE user_id=? AND reading_id=?", userId, readingId);
-        jdbc.update("UPDATE rating SET reading_id=NULL WHERE user_id=? AND reading_id=?", userId, readingId);
-        jdbc.update("DELETE FROM reading_rating WHERE reading_id=? AND rating_id IN (SELECT id FROM rating WHERE user_id=?)", readingId, userId);
         jdbc.update("DELETE FROM reading_session_entries WHERE user_id=? AND reading_session_id=?", userId, readingId);
     }
 

@@ -63,4 +63,12 @@ public class JdbcReadingRatingRepository implements ReadingRatingRepository {
         // A pointer-only change must not advance the Avro revision without emitting an event.
         jdbc.update("UPDATE rating SET reading_id=? WHERE id=?",reading,id);
     }
+    @Override
+    public void purge(UUID userId, UUID readingId) {
+        jdbc.update("UPDATE rating SET reading_id=NULL WHERE user_id=? AND reading_id=?", userId, readingId);
+        jdbc.update("""
+                DELETE FROM reading_rating WHERE reading_id=?
+                AND rating_id IN (SELECT id FROM rating WHERE user_id=?)
+                """, readingId, userId);
+    }
 }

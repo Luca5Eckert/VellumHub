@@ -137,7 +137,8 @@ class FlywayPostgresIntegrationTest {
     @Test
     @Order(7)
     void rereadingKeepsIndependentReviewsAndASingleOrderedRatingStream(
-            @Autowired SaveReadingRatingUseCase save, @Autowired ReadingRatingRepository ratings, @Autowired JdbcTemplate jdbc) {
+            @Autowired SaveReadingRatingUseCase save, @Autowired ReadingRatingRepository ratings,
+            @Autowired ReadingDiaryStore diary, @Autowired JdbcTemplate jdbc) {
         var book = UUID.randomUUID();
         var user = UUID.randomUUID();
         var first = UUID.randomUUID();
@@ -158,6 +159,14 @@ class FlywayPostgresIntegrationTest {
                 ORDER BY aggregate_version
                 """,String.class,user.toString())).containsExactly("RatingCreatedEvent","RatingUpdatedEvent");
         assertThatThrownBy(() -> save.execute(user,book,UUID.randomUUID(),history,new Review(5,"wrong")))
+                .isInstanceOf(RatingNotFoundException.class);
+
+        diary.purge(user, second);
+        ratings.purge(user, second);
+        ratings.purge(user, second);
+        assertThat(ratings.find(user, book, second)).isEmpty();
+        assertThat(ratings.find(user, book, first)).contains(new Review(2, "revised"));
+        assertThatThrownBy(() -> save.execute(user, book, second, history, new Review(4, "late")))
                 .isInstanceOf(RatingNotFoundException.class);
     }
 

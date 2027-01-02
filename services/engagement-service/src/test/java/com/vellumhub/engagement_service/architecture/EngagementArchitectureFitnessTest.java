@@ -23,6 +23,11 @@ class EngagementArchitectureFitnessTest {
         JavaClasses production = new ClassFileImporter()
                 .withImportOption(new ImportOption.DoNotIncludeTests())
                 .importPackages(ROOT);
+        noClasses().that().resideInAnyPackage(
+                        "..reading_diary.application.use_case..", "..reading_progress.application.use_case..",
+                        "..reading_session_entry.application.use_case..", "..rating.application.use_case..")
+                .should().dependOnClassesThat().resideInAnyPackage("..infrastructure..", "org.springframework.jdbc..")
+                .check(production);
         noClasses().that().haveSimpleNameStartingWith("Reading").and().haveSimpleNameEndingWith("Controller")
                 .should().dependOnClassesThat().resideInAnyPackage(
                         "..infrastructure..", "..domain.port..", "org.springframework.jdbc..", "jakarta.persistence..")

@@ -12,4 +12,5 @@ public interface ReadingRatingRepository {
     void snapshotCurrent(long id);
     void saveReview(UUID reading, long id, Review input);
     void selectCurrent(UUID reading, long id);
+    void purge(UUID userId, UUID readingId);
 }

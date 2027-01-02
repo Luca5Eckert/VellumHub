@@ -8,4 +8,5 @@ public interface DiaryRepository {
     Note create(UUID userId, UUID readingId, Note note);
     Optional<Note> update(UUID userId, UUID readingId, Note note);
     boolean delete(UUID userId, UUID readingId, UUID noteId);
+    void purge(UUID userId, UUID readingId);
 }
