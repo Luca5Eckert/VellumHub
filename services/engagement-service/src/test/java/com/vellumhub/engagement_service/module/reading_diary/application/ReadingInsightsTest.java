@@ -1,10 +1,10 @@
 package com.vellumhub.engagement_service.module.reading_diary.application;
 
-import com.vellumhub.engagement_service.module.reading_diary.application.ReadingInsights.Daily;
-import com.vellumhub.engagement_service.module.reading_diary.infrastructure.ReadingInsightsStore;
+import com.vellumhub.engagement_service.module.reading_diary.domain.model.ReadingInsights.Daily;
+import com.vellumhub.engagement_service.module.reading_diary.domain.port.ReadingInsightsQuery;
 import org.junit.jupiter.api.Test;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.web.server.ResponseStatusException;
+import com.vellumhub.engagement_service.module.reading_diary.domain.model.*;
+import com.vellumhub.engagement_service.module.reading_diary.application.use_case.GetReadingStatsUseCase;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -36,10 +36,31 @@ class ReadingInsightsTest {
     }
 
     @Test void rejectsInvalidZoneBeforeSql() {
-        var store = mock(ReadingInsightsStore.class);
-        var jwt = Jwt.withTokenValue("fixture").header("alg","RS256").subject(UUID.randomUUID().toString()).build();
-        assertThatThrownBy(() -> new ReadingInsightsController(store).readingStats("month",start,"Nowhere/City",jwt))
-                .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode().value()).isEqualTo(400));
+        var store = mock(ReadingInsightsQuery.class);
+        var stats = new GetReadingStatsUseCase(store);
+        assertThatThrownBy(() -> stats.execute(UUID.randomUUID(), "month", start, "Nowhere/City"))
+                .isInstanceOf(InvalidDiaryInput.class);
+        assertThatThrownBy(() -> stats.execute(UUID.randomUUID(), "week", start, "UTC"))
+                .isInstanceOf(InvalidDiaryInput.class);
         verifyNoInteractions(store);
+    }
+
+    @Test void acceptsLeapYearAndRejectsAnExtraDayOrReversedRange() {
+        var year = ReadingWindow.containing("year", start, "America/Sao_Paulo");
+        assertThat(year.until()).isEqualTo(LocalDate.of(2025, 1, 1));
+        assertThatThrownBy(() -> new ReadingWindow(year.from(), year.until(), year.zone()))
+                .isInstanceOf(InvalidDiaryInput.class);
+        assertThatThrownBy(() -> new ReadingWindow(year.to(), year.from(), year.zone()))
+                .isInstanceOf(InvalidDiaryInput.class);
+    }
+
+    @Test void validatesNotesAgainstBookAndReadingTime() {
+        var now = java.time.Instant.EPOCH;
+        var draft = new NoteDraft(ReadingDiary.NoteType.NOTE, 12, "  text  ", null);
+        assertThat(draft.create(12, now).text()).isEqualTo("text");
+        assertThatThrownBy(() -> draft.create(11, now)).isInstanceOf(InvalidDiaryInput.class);
+        var future = new NoteDraft(ReadingDiary.NoteType.QUOTE, 1, "text", now.plusSeconds(1));
+        assertThatThrownBy(() -> future.create(12, now)).isInstanceOf(InvalidDiaryInput.class);
+        assertThatThrownBy(() -> future.edit(UUID.randomUUID(), 12)).isInstanceOf(InvalidDiaryInput.class);
     }
 }

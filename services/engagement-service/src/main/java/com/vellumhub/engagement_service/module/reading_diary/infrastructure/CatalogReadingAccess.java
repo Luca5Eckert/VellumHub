@@ -1,5 +1,6 @@
 package com.vellumhub.engagement_service.module.reading_diary.infrastructure;
 
+import com.vellumhub.engagement_service.module.reading_diary.domain.port.ReadingAccess;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
@@ -16,7 +17,7 @@ import java.util.Arrays;
 import java.util.List;
 
 @Component
-public class CatalogReadingAccess {
+public class CatalogReadingAccess implements ReadingAccess {
     private final RestClient catalog;
 
     public CatalogReadingAccess(@Value("${app.reading-diary.catalog-url:http://catalog-service:8080}") String url) {
@@ -47,17 +48,13 @@ public class CatalogReadingAccess {
         throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Catalog is unavailable");
     }
 
-    public List<UUID> ownedHistory(UUID bookId, UUID readingId, String accessToken) {
+    public List<UUID> history(UUID bookId, String accessToken) {
         try {
             var readings = catalog.get().uri("/book-progress/{bookId}/readings", bookId)
                     .headers(headers -> headers.setBearerAuth(accessToken))
                     .retrieve().body(ReadingRef[].class);
             if (readings != null) {
-                var ids = Arrays.stream(readings).map(ReadingRef::id).toList();
-                if (!ids.contains(readingId)) {
-                    throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Reading not found");
-                }
-                return ids;
+                return Arrays.stream(readings).map(ReadingRef::id).toList();
             }
         } catch (RestClientResponseException response) {
             if (response.getStatusCode().value() == 404 || response.getStatusCode().value() == 403) {

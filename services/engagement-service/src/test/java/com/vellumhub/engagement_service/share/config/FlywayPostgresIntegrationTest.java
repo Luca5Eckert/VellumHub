@@ -23,9 +23,12 @@ import java.time.Instant;
 import com.vellumhub.engagement_service.module.reaction.domain.model.Reaction;
 import java.time.OffsetDateTime;
 import java.util.Map;
-import com.vellumhub.engagement_service.module.rating.application.ReadingRatings;
-import com.vellumhub.engagement_service.module.rating.application.ReadingRatings.Review;
-import com.vellumhub.engagement_service.module.reading_diary.application.ReadingDiary;
+import com.vellumhub.engagement_service.module.rating.application.use_case.SaveReadingRatingUseCase;
+import com.vellumhub.engagement_service.module.rating.domain.model.ReadingHistory;
+import com.vellumhub.engagement_service.module.rating.domain.model.Review;
+import com.vellumhub.engagement_service.module.rating.domain.port.ReadingRatingRepository;
+import com.vellumhub.engagement_service.module.rating.domain.exception.RatingNotFoundException;
+import com.vellumhub.engagement_service.module.reading_diary.domain.model.ReadingDiary;
 import com.vellumhub.engagement_service.module.reading_diary.infrastructure.ReadingDiaryStore;
 
 import java.time.Instant;
@@ -134,17 +137,17 @@ class FlywayPostgresIntegrationTest {
     @Test
     @Order(7)
     void rereadingKeepsIndependentReviewsAndASingleOrderedRatingStream(
-            @Autowired ReadingRatings ratings, @Autowired JdbcTemplate jdbc) {
+            @Autowired SaveReadingRatingUseCase save, @Autowired ReadingRatingRepository ratings, @Autowired JdbcTemplate jdbc) {
         var book = UUID.randomUUID();
         var user = UUID.randomUUID();
         var first = UUID.randomUUID();
         var second = UUID.randomUUID();
-        var history = java.util.List.of(second, first);
+        var history = new ReadingHistory(java.util.List.of(second, first));
         jdbc.update("INSERT INTO book_snapshot(book_id) VALUES (?)",book);
-        ratings.save(user,book,first,history,new Review(3,"first"));
-        ratings.save(user,book,second,history,new Review(5,"second"));
-        ratings.save(user,book,first,history,new Review(2,"revised"));
-        ratings.save(user,book,second,history,new Review(5,"second"));
+        save.execute(user,book,first,history,new Review(3,"first"));
+        save.execute(user,book,second,history,new Review(5,"second"));
+        save.execute(user,book,first,history,new Review(2,"revised"));
+        save.execute(user,book,second,history,new Review(5,"second"));
         assertThat(ratings.find(user,book,first)).contains(new Review(2,"revised"));
         assertThat(ratings.find(user,book,second)).contains(new Review(5,"second"));
         assertThat(ratings.find(UUID.randomUUID(),book,first)).isEmpty();
@@ -154,8 +157,8 @@ class FlywayPostgresIntegrationTest {
                 SELECT event_type FROM outbox_events WHERE aggregate_type='RATING' AND message_key=?
                 ORDER BY aggregate_version
                 """,String.class,user.toString())).containsExactly("RatingCreatedEvent","RatingUpdatedEvent");
-        assertThatThrownBy(() -> ratings.save(user,book,UUID.randomUUID(),history,new Review(5,"wrong")))
-                .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
+        assertThatThrownBy(() -> save.execute(user,book,UUID.randomUUID(),history,new Review(5,"wrong")))
+                .isInstanceOf(RatingNotFoundException.class);
     }
 
     @Test

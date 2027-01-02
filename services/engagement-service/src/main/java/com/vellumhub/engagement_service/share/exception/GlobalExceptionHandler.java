@@ -17,6 +17,9 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import com.vellumhub.engagement_service.module.rating.domain.exception.ReadingRatingConflict;
+import com.vellumhub.engagement_service.module.reading_diary.domain.model.InvalidDiaryInput;
+import com.vellumhub.engagement_service.module.reading_diary.domain.model.NoteNotFound;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.sql.SQLException;
@@ -36,6 +39,21 @@ import java.util.Objects;
 public class GlobalExceptionHandler {
 
     private static final Logger logger = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    @ExceptionHandler(ReadingRatingConflict.class)
+    public ResponseEntity<ApiResponseError> handleReadingConflict(ReadingRatingConflict ex, HttpServletRequest request) {
+        return respond(HttpStatus.CONFLICT, "Reading conflict", ex.getMessage(), "Conflicting reading history", request);
+    }
+
+    @ExceptionHandler(InvalidDiaryInput.class)
+    public ResponseEntity<ApiResponseError> handleDiaryInput(InvalidDiaryInput ex, HttpServletRequest request) {
+        return respond(HttpStatus.BAD_REQUEST, "Invalid diary input", ex.getMessage(), "Invalid reading request", request);
+    }
+
+    @ExceptionHandler(NoteNotFound.class)
+    public ResponseEntity<ApiResponseError> handleMissingNote(NoteNotFound ex, HttpServletRequest request) {
+        return respond(HttpStatus.NOT_FOUND, "Not found", ex.getMessage(), "Missing reading note", request);
+    }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiResponseError> handleMethodArgumentNotValidException(

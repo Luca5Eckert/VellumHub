@@ -19,6 +19,17 @@ class EngagementArchitectureFitnessTest {
     private static final String ROOT = "com.vellumhub.engagement_service";
 
     @Test
+    void readingControllersMustDelegateToUseCases() {
+        JavaClasses production = new ClassFileImporter()
+                .withImportOption(new ImportOption.DoNotIncludeTests())
+                .importPackages(ROOT);
+        noClasses().that().haveSimpleNameStartingWith("Reading").and().haveSimpleNameEndingWith("Controller")
+                .should().dependOnClassesThat().resideInAnyPackage(
+                        "..infrastructure..", "..domain.port..", "org.springframework.jdbc..", "jakarta.persistence..")
+                .check(production);
+    }
+
+    @Test
     void moduleSlicesMustNotFormDependencyCycles() {
         JavaClasses production = new ClassFileImporter()
                 .withImportOption(new ImportOption.DoNotIncludeTests())
