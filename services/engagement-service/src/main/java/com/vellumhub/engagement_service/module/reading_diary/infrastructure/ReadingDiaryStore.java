@@ -1,9 +1,10 @@
 package com.vellumhub.engagement_service.module.reading_diary.infrastructure;
 
-import com.vellumhub.engagement_service.module.reading_diary.application.ReadingDiary.Cursor;
-import com.vellumhub.engagement_service.module.reading_diary.application.ReadingDiary.Entry;
-import com.vellumhub.engagement_service.module.reading_diary.application.ReadingDiary.Note;
-import com.vellumhub.engagement_service.module.reading_diary.application.ReadingDiary.NoteType;
+import com.vellumhub.engagement_service.module.reading_diary.domain.port.DiaryRepository;
+import com.vellumhub.engagement_service.module.reading_diary.domain.model.ReadingDiary.Cursor;
+import com.vellumhub.engagement_service.module.reading_diary.domain.model.ReadingDiary.Entry;
+import com.vellumhub.engagement_service.module.reading_diary.domain.model.ReadingDiary.Note;
+import com.vellumhub.engagement_service.module.reading_diary.domain.model.ReadingDiary.NoteType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.stereotype.Repository;
@@ -20,7 +21,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Repository
-public class ReadingDiaryStore {
+public class ReadingDiaryStore implements DiaryRepository {
     private final JdbcTemplate jdbc;
 
     public ReadingDiaryStore(JdbcTemplate jdbc) {

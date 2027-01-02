@@ -99,7 +99,7 @@ class OAuthScopeBoundaryTest {
     void everyDomainOperationDocumentsItsRequiredOAuthScope() {
         for (Class<?> controller : List.of(com.vellumhub.engagement_service.module.rating.application.controller.RatingController.class,
                 com.vellumhub.engagement_service.module.reaction.presentation.controller.ReactionController.class,
-                com.vellumhub.engagement_service.module.reading_diary.application.ReadingDiaryController.class)) {
+                com.vellumhub.engagement_service.module.reading_diary.presentation.controller.ReadingDiaryController.class)) {
             for (var method : controller.getDeclaredMethods()) {
                 if (java.util.Arrays.stream(method.getAnnotations()).noneMatch(annotation ->
                         annotation.annotationType().isAnnotationPresent(org.springframework.web.bind.annotation.RequestMapping.class))) {

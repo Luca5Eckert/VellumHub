@@ -1,5 +1,6 @@
 package com.vellumhub.engagement_service.module.reading_diary.infrastructure;
 
+import com.vellumhub.engagement_service.module.reading_diary.domain.port.ReadingAccess;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
@@ -14,7 +15,7 @@ import java.time.Duration;
 import java.util.UUID;
 
 @Component
-public class CatalogReadingAccess {
+public class CatalogReadingAccess implements ReadingAccess {
     private final RestClient catalog;
 
     public CatalogReadingAccess(@Value("${app.reading-diary.catalog-url:http://catalog-service:8080}") String url) {

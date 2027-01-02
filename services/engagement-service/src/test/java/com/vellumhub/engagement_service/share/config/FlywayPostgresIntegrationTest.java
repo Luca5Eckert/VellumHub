@@ -23,7 +23,7 @@ import java.time.Instant;
 import com.vellumhub.engagement_service.module.reaction.domain.model.Reaction;
 import java.time.OffsetDateTime;
 import java.util.Map;
-import com.vellumhub.engagement_service.module.reading_diary.application.ReadingDiary;
+import com.vellumhub.engagement_service.module.reading_diary.domain.model.ReadingDiary;
 import com.vellumhub.engagement_service.module.reading_diary.infrastructure.ReadingDiaryStore;
 
 import java.time.Instant;
