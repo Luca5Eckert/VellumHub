@@ -1,6 +1,7 @@
 package com.vellumhub.engagement_service.module.reading_diary.infrastructure;
 
 import com.vellumhub.engagement_service.module.reading_diary.domain.port.DiaryRepository;
+import com.vellumhub.engagement_service.module.reading_diary.domain.port.ReadingDeletionGuard;
 import com.vellumhub.engagement_service.module.reading_diary.domain.model.ReadingDiary.Cursor;
 import com.vellumhub.engagement_service.module.reading_diary.domain.model.ReadingDiary.Entry;
 import com.vellumhub.engagement_service.module.reading_diary.domain.model.ReadingDiary.Note;
@@ -21,7 +22,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Repository
-public class ReadingDiaryStore implements DiaryRepository {
+public class ReadingDiaryStore implements DiaryRepository, ReadingDeletionGuard {
     private final JdbcTemplate jdbc;
 
     public ReadingDiaryStore(JdbcTemplate jdbc) {
